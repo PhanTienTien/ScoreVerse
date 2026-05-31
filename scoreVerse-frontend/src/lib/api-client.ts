@@ -1,0 +1,259 @@
+import type {
+  Cart,
+  CartLine,
+  CheckoutResponse,
+  CmsPage,
+  OrderDetail,
+  OrderSummary,
+  PageResponse,
+  ProductDetail,
+  ProductSummary,
+  SubscriptionCheckoutResponse,
+  SubscriptionPlan,
+  SubscriptionStatus_,
+  TokenResponse,
+  UserProfile,
+  Variant,
+  WishlistItem,
+} from "@/lib/types";
+
+const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
+
+// ─── Token storage ────────────────────────────────────────────────────────────
+
+const TOKEN_KEY = "sv_access_token";
+const REFRESH_KEY = "sv_refresh_token";
+
+export const tokenStorage = {
+  getAccess: () => (typeof window !== "undefined" ? localStorage.getItem(TOKEN_KEY) : null),
+  getRefresh: () => (typeof window !== "undefined" ? localStorage.getItem(REFRESH_KEY) : null),
+  set: (access: string, refresh: string) => {
+    localStorage.setItem(TOKEN_KEY, access);
+    localStorage.setItem(REFRESH_KEY, refresh);
+  },
+  clear: () => {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(REFRESH_KEY);
+  },
+};
+
+// ─── Core fetch ───────────────────────────────────────────────────────────────
+
+class ApiClientError extends Error {
+  constructor(
+    public code: string,
+    message: string,
+    public status: number
+  ) {
+    super(message);
+    this.name = "ApiClientError";
+  }
+}
+
+let isRefreshing = false;
+let refreshQueue: Array<(token: string | null) => void> = [];
+
+async function refreshTokens(): Promise<string | null> {
+  const refresh = tokenStorage.getRefresh();
+  if (!refresh) return null;
+  try {
+    const res = await fetch(`${BASE}/api/v1/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken: refresh }),
+    });
+    if (!res.ok) {
+      tokenStorage.clear();
+      return null;
+    }
+    const data: TokenResponse = await res.json();
+    tokenStorage.set(data.accessToken, data.refreshToken);
+    return data.accessToken;
+  } catch {
+    tokenStorage.clear();
+    return null;
+  }
+}
+
+async function request<T>(
+  path: string,
+  options: RequestInit = {},
+  retry = true
+): Promise<T> {
+  const access = tokenStorage.getAccess();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(options.headers as Record<string, string>),
+  };
+  if (access) headers["Authorization"] = `Bearer ${access}`;
+
+  const res = await fetch(`${BASE}${path}`, { ...options, headers });
+
+  if (res.status === 401 && retry) {
+    if (isRefreshing) {
+      return new Promise((resolve, reject) => {
+        refreshQueue.push((token) => {
+          if (token) {
+            resolve(request<T>(path, options, false));
+          } else {
+            reject(new ApiClientError("AUTH_INVALID", "Session expired", 401));
+          }
+        });
+      });
+    }
+    isRefreshing = true;
+    const newToken = await refreshTokens();
+    isRefreshing = false;
+    refreshQueue.forEach((cb) => cb(newToken));
+    refreshQueue = [];
+    if (newToken) return request<T>(path, options, false);
+    throw new ApiClientError("AUTH_INVALID", "Session expired, please login again", 401);
+  }
+
+  if (!res.ok) {
+    let errorData = { code: "UNKNOWN_ERROR", message: res.statusText };
+    try {
+      errorData = await res.json();
+    } catch {}
+    throw new ApiClientError(errorData.code, errorData.message, res.status);
+  }
+
+  if (res.status === 204) return undefined as T;
+  return res.json() as Promise<T>;
+}
+
+// ─── Auth ─────────────────────────────────────────────────────────────────────
+
+export const authApi = {
+  login: (email: string, password: string) =>
+    request<TokenResponse>("/api/v1/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+
+  register: (email: string, password: string) =>
+    request<TokenResponse>("/api/v1/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+
+  logout: (refreshToken: string) =>
+    request<void>("/api/v1/auth/logout", {
+      method: "POST",
+      body: JSON.stringify({ refreshToken }),
+    }),
+
+  me: () => request<UserProfile>("/api/v1/me"),
+};
+
+// ─── Catalog ─────────────────────────────────────────────────────────────────
+
+export interface ProductSearchParams {
+  q?: string;
+  instrument?: string;
+  genre?: string;
+  difficulty?: string;
+  key?: string;
+  tag?: string;
+  page?: number;
+  size?: number;
+}
+
+export const catalogApi = {
+  listProducts: (params: ProductSearchParams = {}) => {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set("q", params.q);
+    if (params.instrument) qs.set("instrument", params.instrument);
+    if (params.genre) qs.set("genre", params.genre);
+    if (params.difficulty) qs.set("difficulty", params.difficulty);
+    if (params.key) qs.set("key", params.key);
+    if (params.tag) qs.set("tag", params.tag);
+    qs.set("page", String(params.page ?? 0));
+    qs.set("size", String(params.size ?? 20));
+    return request<PageResponse<ProductSummary>>(`/api/v1/products?${qs}`);
+  },
+
+  getProduct: (slug: string) =>
+    request<ProductDetail>(`/api/v1/products/${slug}`),
+
+  getVariant: (slug: string, sku: string) =>
+    request<Variant>(`/api/v1/products/${slug}/variants/${sku}`),
+};
+
+// ─── Cart ─────────────────────────────────────────────────────────────────────
+
+export const cartApi = {
+  getCart: () => request<Cart>("/api/v1/cart"),
+
+  addItem: (variantId: string, quantity = 1) =>
+    request<Cart>("/api/v1/cart/items", {
+      method: "POST",
+      body: JSON.stringify({ variantId, quantity }),
+    }),
+
+  updateItem: (lineId: string, quantity: number) =>
+    request<Cart>(`/api/v1/cart/items/${lineId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ quantity }),
+    }),
+
+  removeItem: (lineId: string) =>
+    request<Cart>(`/api/v1/cart/items/${lineId}`, { method: "DELETE" }),
+};
+
+// ─── Checkout & Orders ───────────────────────────────────────────────────────
+
+export const commerceApi = {
+  checkout: () =>
+    request<CheckoutResponse>("/api/v1/checkout", { method: "POST" }),
+
+  listOrders: () => request<OrderSummary[]>("/api/v1/orders"),
+
+  getOrder: (id: string) => request<OrderDetail>(`/api/v1/orders/${id}`),
+};
+
+// ─── Subscription ────────────────────────────────────────────────────────────
+
+export const subscriptionApi = {
+  listPlans: () => request<SubscriptionPlan[]>("/api/v1/subscription/plans"),
+
+  mySubscription: () => request<SubscriptionStatus_>("/api/v1/subscription/me"),
+
+  checkout: (planCode: string) =>
+    request<SubscriptionCheckoutResponse>("/api/v1/subscription/checkout", {
+      method: "POST",
+      body: JSON.stringify({ planCode }),
+    }),
+
+  cancel: () =>
+    request<SubscriptionStatus_>("/api/v1/subscription/cancel", { method: "POST" }),
+};
+
+// ─── Wishlist ────────────────────────────────────────────────────────────────
+
+export const wishlistApi = {
+  list: () => request<WishlistItem[]>("/api/v1/wishlist"),
+
+  add: (variantId: string) =>
+    request<void>(`/api/v1/wishlist/${variantId}`, { method: "PUT" }),
+
+  remove: (variantId: string) =>
+    request<void>(`/api/v1/wishlist/${variantId}`, { method: "DELETE" }),
+};
+
+// ─── Media ───────────────────────────────────────────────────────────────────
+
+export const mediaUrl = {
+  preview: (assetId: string) => `${BASE}/api/v1/media/${assetId}/preview`,
+  stream: (assetId: string, token: string) =>
+    `${BASE}/api/v1/media/${assetId}/stream?token=${token}`,
+  download: (assetId: string) => `${BASE}/api/v1/media/${assetId}/download`,
+};
+
+// ─── CMS ─────────────────────────────────────────────────────────────────────
+
+export const cmsApi = {
+  getPage: (slug: string) => request<CmsPage>(`/api/v1/cms/pages/${slug}`),
+};
+
+export { ApiClientError };

@@ -1,0 +1,8 @@
+{
+  "/page": "app/page.js",
+  "/catalog/page": "app/catalog/page.js",
+  "/auth/login/page": "app/auth/login/page.js",
+  "/auth/register/page": "app/auth/register/page.js",
+  "/subscription/page": "app/subscription/page.js",
+  "/cart/page": "app/cart/page.js"
+}

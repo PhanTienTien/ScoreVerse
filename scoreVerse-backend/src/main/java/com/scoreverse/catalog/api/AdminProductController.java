@@ -1,0 +1,64 @@
+package com.scoreverse.catalog.api;
+
+import com.scoreverse.catalog.api.dto.CreateProductRequest;
+import com.scoreverse.catalog.api.dto.CreateVariantRequest;
+import com.scoreverse.catalog.api.dto.ProductDetailResponse;
+import com.scoreverse.catalog.api.dto.UpdateProductRequest;
+import com.scoreverse.catalog.api.dto.VariantResponse;
+import com.scoreverse.catalog.application.CatalogService;
+import jakarta.validation.Valid;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/admin/products")
+@PreAuthorize("hasRole('ADMIN')")
+public class AdminProductController {
+
+    private final CatalogService catalogService;
+
+    public AdminProductController(CatalogService catalogService) {
+        this.catalogService = catalogService;
+    }
+
+    @GetMapping("/{id}")
+    ProductDetailResponse get(@PathVariable UUID id) {
+        return catalogService.getAdminProduct(id);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    ProductDetailResponse create(@Valid @RequestBody CreateProductRequest request) {
+        return catalogService.createProduct(request);
+    }
+
+    @PatchMapping("/{id}")
+    ProductDetailResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateProductRequest request) {
+        return catalogService.updateProduct(id, request);
+    }
+
+    @PostMapping("/{id}/variants")
+    @ResponseStatus(HttpStatus.CREATED)
+    VariantResponse addVariant(@PathVariable UUID id, @Valid @RequestBody CreateVariantRequest request) {
+        return catalogService.addVariant(id, request);
+    }
+
+    @PostMapping("/{id}/publish")
+    ProductDetailResponse publish(@PathVariable UUID id) {
+        return catalogService.publishProduct(id);
+    }
+
+    @PostMapping("/{id}/unpublish")
+    ProductDetailResponse unpublish(@PathVariable UUID id) {
+        return catalogService.unpublishProduct(id);
+    }
+}

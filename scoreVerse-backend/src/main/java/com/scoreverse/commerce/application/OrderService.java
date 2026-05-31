@@ -1,0 +1,126 @@
+package com.scoreverse.commerce.application;
+
+import com.scoreverse.commerce.api.dto.OrderDetailResponse;
+import com.scoreverse.commerce.api.dto.OrderSummaryResponse;
+import com.scoreverse.commerce.domain.OrderEntity;
+import com.scoreverse.commerce.domain.OrderItemEntity;
+import com.scoreverse.commerce.domain.OrderStatus;
+import com.scoreverse.commerce.domain.OrderType;
+import com.scoreverse.commerce.domain.PaymentEntity;
+import com.scoreverse.commerce.infrastructure.OrderItemRepository;
+import com.scoreverse.commerce.infrastructure.OrderRepository;
+import com.scoreverse.commerce.infrastructure.PaymentRepository;
+import com.scoreverse.common.exception.ApiException;
+import com.scoreverse.common.exception.ErrorCode;
+import com.scoreverse.subscription.application.SubscriptionService;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class OrderService {
+
+    private final CommerceAuth commerceAuth;
+    private final OrderRepository orderRepository;
+    private final OrderItemRepository orderItemRepository;
+    private final PaymentRepository paymentRepository;
+    private final EntitlementGrantService entitlementGrantService;
+    private final CartService cartService;
+    private final SubscriptionService subscriptionService;
+
+    public OrderService(
+            CommerceAuth commerceAuth,
+            OrderRepository orderRepository,
+            OrderItemRepository orderItemRepository,
+            PaymentRepository paymentRepository,
+            EntitlementGrantService entitlementGrantService,
+            CartService cartService,
+            SubscriptionService subscriptionService
+    ) {
+        this.commerceAuth = commerceAuth;
+        this.orderRepository = orderRepository;
+        this.orderItemRepository = orderItemRepository;
+        this.paymentRepository = paymentRepository;
+        this.entitlementGrantService = entitlementGrantService;
+        this.cartService = cartService;
+        this.subscriptionService = subscriptionService;
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderSummaryResponse> listMyOrders() {
+        UUID userId = commerceAuth.requireUserId();
+        return orderRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
+                .map(OrderSummaryResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public OrderDetailResponse getMyOrder(UUID orderId) {
+        UUID userId = commerceAuth.requireUserId();
+        OrderEntity order = orderRepository.findByIdAndUserId(orderId, userId)
+                .orElseThrow(() -> notFound("Order not found"));
+        List<OrderItemEntity> items = orderItemRepository.findByOrderId(orderId);
+        PaymentEntity payment = paymentRepository.findFirstByOrderId(orderId).orElse(null);
+        return OrderDetailResponse.from(order, items, payment);
+    }
+
+    @Transactional
+    public OrderDetailResponse refundOrder(UUID orderId) {
+        OrderEntity order = orderRepository.findById(orderId)
+                .orElseThrow(() -> notFound("Order not found"));
+        if (order.getStatus() != OrderStatus.PAID) {
+            throw new ApiException(ErrorCode.BAD_REQUEST, HttpStatus.BAD_REQUEST, "Only paid orders can be refunded");
+        }
+        PaymentEntity payment = paymentRepository.findFirstByOrderId(orderId)
+                .orElseThrow(() -> notFound("Payment not found"));
+
+        order.setStatus(OrderStatus.REFUNDED);
+        payment.setStatus(com.scoreverse.commerce.domain.PaymentStatus.REFUNDED);
+        orderRepository.save(order);
+        paymentRepository.save(payment);
+        entitlementGrantService.revokeForRefundedOrder(orderId);
+        List<OrderItemEntity> items = orderItemRepository.findByOrderId(orderId);
+        return OrderDetailResponse.from(order, items, payment);
+    }
+
+    @Transactional
+    public void markOrderPaid(OrderEntity order, PaymentEntity payment) {
+        if (order.getStatus() == OrderStatus.PAID) {
+            return;
+        }
+        Instant now = Instant.now();
+        order.setStatus(OrderStatus.PAID);
+        order.setPaidAt(now);
+        payment.setStatus(com.scoreverse.commerce.domain.PaymentStatus.SUCCESS);
+        orderRepository.save(order);
+        paymentRepository.save(payment);
+
+        if (order.getOrderType() == OrderType.SUBSCRIPTION) {
+            if (order.getSubscriptionId() != null) {
+                subscriptionService.activateSubscription(order.getSubscriptionId());
+            }
+        } else {
+            List<OrderItemEntity> items = orderItemRepository.findByOrderId(order.getId());
+            entitlementGrantService.grantForPaidOrder(order, items);
+            cartService.clearCart(order.getUser().getId());
+        }
+    }
+
+    @Transactional
+    public void markOrderFailed(OrderEntity order, PaymentEntity payment) {
+        if (order.getStatus() == OrderStatus.PAID) {
+            return;
+        }
+        order.setStatus(OrderStatus.FAILED);
+        payment.setStatus(com.scoreverse.commerce.domain.PaymentStatus.FAILED);
+        orderRepository.save(order);
+        paymentRepository.save(payment);
+    }
+
+    private static ApiException notFound(String message) {
+        return new ApiException(ErrorCode.NOT_FOUND, HttpStatus.NOT_FOUND, message);
+    }
+}

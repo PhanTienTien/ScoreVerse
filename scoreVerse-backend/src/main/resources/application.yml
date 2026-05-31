@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: scoreverse-backend
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:scoreverse}
+    username: ${DB_USER:scoreverse}
+    password: ${DB_PASSWORD:scoreverse}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+scoreverse:
+  media:
+    storage-root: ${MEDIA_STORAGE_ROOT:./data/media}
+    public-base-url: ${MEDIA_PUBLIC_BASE_URL:http://localhost:8080}
+  jwt:
+    secret: ${JWT_SECRET:scoreverse-dev-secret-change-in-production-min-32-chars}
+    access-token-ttl-seconds: ${JWT_ACCESS_TTL_SECONDS:900}
+    refresh-token-ttl-days: ${JWT_REFRESH_TTL_DAYS:14}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  vnpay:
+    tmn-code: ${VNPAY_TMN_CODE:}
+    hash-secret: ${VNPAY_HASH_SECRET:}
+    pay-url: ${VNPAY_PAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+    return-url: ${VNPAY_RETURN_URL:http://localhost:8080/api/v1/payments/vnpay/return}
+    frontend-return-base: ${VNPAY_FRONTEND_RETURN_BASE:http://localhost:3000/checkout/result}

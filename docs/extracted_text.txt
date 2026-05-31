@@ -1,0 +1,686 @@
+DỰ ÁN “ WEBSITE BÁN BẢN NHẠC”
+1. TỔNG QUAN DỰ ÁN
+Mô tả thực tế
+Dự án là nền tảng:
+đăng tải bản nhạc
+bán tài nguyên âm nhạc số
+cho phép nghe thử/xem thử nội dung
+bán quyền truy cập nội dung
+xây dựng thương hiệu cá nhân cho composer
+mở rộng sang video và đăng kí các khóa học trong tương lai
+Bản chất hệ thống
+Hệ thống KHÔNG đơn thuần là:
+website bán file PDF
+Mà thực chất là:
+Digital Music Content Commerce Platform
+và đang evolve thành:
+Digital Content Subscription Platform
+2. BUSINESS MODEL
+Loại hệ thống
+Single-owner platform:
+chỉ có 1 composer/chủ website
+admin chính là composer
+customer là người dùng cuối
+Mục tiêu business
+Branding
+Xây dựng thương hiệu cá nhân nghệ sĩ/composer.
+Monetization
+Bán:
+sheet music
+audio
+video
+Subscription Revenue
+Người dùng mua gói Pro để:
+nghe full audio
+truy cập premium content
+Community
+Thu hút:
+người học nhạc
+musician
+fan
+3. ĐỐI TƯỢNG HỆ THỐNG
+ADMIN
+Chủ website/composer.
+Có thể:
+CRUD sản phẩm
+upload media
+quản lý preview
+publish/unpublish
+quản lý đơn hàng
+thống kê
+quản lý subscription
+CUSTOMER
+Người dùng đã login.
+Có thể:
+xem preview
+nghe thử
+mua sản phẩm
+đăng ký Pro
+tải nội dung đã mua
+thêm wishlist
+Lịch sử giao dịch
+GUEST USER
+Không cần login.
+Có thể:
+xem nội dung public
+xem preview PDF
+nghe preview audio
+4. CORE DOMAIN PHÂN TÍCH
+4.1 PRODUCT DOMAIN (QUAN TRỌNG NHẤT)
+Product KHÔNG phải file PDF.
+Một “bản nhạc” thực chất là:
+Digital Music Product
+bao gồm:
+metadata
+sheet preview
+PDF download
+audio preview
+full audio
+thumbnails
+variants
+Product structure đề xuất
+Product
+- id
+- title
+- description
+- type
+- price
+- status
+- visibility
+- previewEnabled
+Product types
+SHEET_MUSIC
+AUDIO
+VIDEO
+COURSE
+BUNDLE
+4.2 PRODUCT VARIANTS
+Một bài nhạc có thể có:
+nhiều tone/key
+nhiều version
+nhiều instrument arrangement
+Thiết kế đúng
+Product
+↓
+ProductVariant
+4.3 MEDIA DOMAIN
+Mỗi product có nhiều media asset.
+Media types
+PREVIEW_IMAGE
+PDF_DOWNLOAD
+AUDIO_PREVIEW
+FULL_AUDIO
+VIDEO
+THUMBNAIL
+MediaAsset
+MediaAsset
+- id
+- productId
+- mediaType
+- url
+- duration
+- preview
+5. PREVIEW SYSTEM
+Requirement thực tế
+Khách hàng muốn:
+xem thử bản nhạc
+nghe thử audio
+không để lộ full content
+Đây là business capability:
+Digital Content Protection
+Flow chuẩn
+Upload PDF
+↓
+Generate preview images
+↓
+Apply watermark/blur
+↓
+Store preview assets
+↓
+Frontend render preview
+Guest user
+Chỉ được:
+xem preview image
+nghe preview audio
+Purchased user
+Được:
+tải PDF gốc
+truy cập full content
+6. SUBSCRIPTION DOMAIN (MỚI)
+Requirement mới
+User mua gói Pro:
+nghe full audio
+PDF vẫn chỉ preview
+Đây là điểm cực kỳ quan trọng
+PDF và audio có:
+access policy khác nhau
+PDF access
+User
+Access
+Guest
+preview
+Pro
+preview
+Purchased
+full PDF
+Audio access
+User
+Access
+Guest
+preview
+Pro
+full audio
+Purchased
+full audio
+Điều này dẫn đến:
+asset-level authorization
+KHÔNG phải:
+product-level authorization
+7. ACCESS CONTROL DOMAIN
+Hệ thống giờ có:
+entitlement-based authorization
+Quyền truy cập phụ thuộc:
+user role
+subscription
+purchased products
+media type
+Access types
+PUBLIC
+PREVIEW_ONLY
+PRO_SUBSCRIBER
+PURCHASED_ONLY
+8. E-COMMERCE DOMAIN
+Features
+cart
+checkout
+payment
+wishlist
+order history
+digital ownership
+Core entities
+Cart
+CartItem
+Order
+OrderItem
+Payment
+Transaction
+Order status
+PENDING
+PAID
+FAILED
+REFUNDED
+CANCELLED
+9. SUBSCRIPTION DOMAIN
+Core entities
+SubscriptionPlan
+Subscription
+SubscriptionFeature
+Ví dụ
+FREE
+preview audio
+preview PDF
+PRO
+full audio streaming
+premium access
+10. CUSTOMER FEATURES
+Wishlist
+Cho phép:
+lưu sản phẩm yêu thích
+theo dõi để mua sau
+Search & Filter
+Theo:
+instrument
+genre
+difficulty
+key
+tags
+11. ANALYTICS DOMAIN
+Admin cần:
+top bán chạy
+doanh thu
+lượt nghe
+lượt xem
+thống kê đơn hàng
+thống kê subscription
+12. FUTURE EXPANSION
+Khách hàng đã nói:
+video
+khóa học
+=> hệ thống phải mở rộng được.
+Tương lai có thể có
+Course
+Lesson
+Enrollment
+Streaming
+ProgressTracking
+13. NON-FUNCTIONAL REQUIREMENTS
+Security
+Digital assets rất dễ bị leak.
+Cần:
+signed download URL
+watermark
+preview rendering
+permission checking
+Performance
+Media cần:
+CDN
+cloud storage
+caching
+Scalability
+Media files sẽ tăng mạnh:
+PDF
+MP3
+MP4
+thumbnails
+Audit
+Admin actions cần log:
+upload
+delete
+publish/unpublish
+14. KIẾN TRÚC ĐỀ XUẤT
+KHÔNG cần microservice
+Kiến trúc phù hợp nhất:
+Modular Monolith
+Modules đề xuất
+identity
+catalog
+media
+commerce
+subscription
+customer
+analytics
+course
+15. TƯ DUY THIẾT KẾ QUAN TRỌNG NHẤT
+KHÔNG thiết kế theo:
+sheet music PDF
+Mà phải thiết kế theo:
+digital content platform
+16. NHỮNG BUSINESS CAPABILITIES ĐÃ PHÂN TÍCH RA
+Requirement khách nói
+Business capability thực sự
+nghe thử
+media preview system
+xem thử bản nhạc
+preview rendering
+watermark
+digital content protection
+nhiều key
+product variants
+wishlist
+customer interaction
+gói Pro
+subscription system
+nghe full audio
+entitlement authorization
+PDF vẫn preview
+asset-level access control
+video tương lai
+extensible media architecture
+khóa học
+e-learning expansion
+thống kê
+analytics domain
+17. KẾT LUẬN CUỐI CÙNG
+Bản chất hệ thống
+Single-owner Digital Music Content Subscription & Commerce Platform
+Domain core quan trọng nhất
+Catalog/Product Domain
+Kiến trúc phù hợp nhất
+Modular Monolith + Domain-based Design
+Phase triển khai đề xuất
+Phase 1
+- Product catalog
+- PDF preview
+- Audio preview
+- Cart
+- Order
+- Payment
+- Wishlist
+- Pro subscription
+Phase 2
+- Product variants
+- Reviews
+- Recommendation
+- Analytics
+Phase 3
+- Course platform
+- Streaming
+- Interactive player
+- Auto transpose
+PHÂN TÍCH CÔNG NGHỆ & HƯỚNG TRIỂN KHAI DỰ ÁN
+PHÂN TÍCH CÔNG NGHỆ & HƯỚNG TRIỂN KHAI DỰ ÁN
+Sau khi phân tích requirement, giờ mới đến bước rất quan trọng trong Enterprise:
+Technology Decision & System Strategy
+Mục tiêu không phải:
+chọn framework “hot”
+mà là:
+phù hợp business
+dễ scale
+maintain tốt
+đúng complexity thực tế
+1. ĐÁNH GIÁ ĐỘ PHỨC TẠP HỆ THỐNG
+KHÔNG phải hệ thống nhỏ
+Vì có:
+digital commerce
+media processing
+preview rendering
+subscription
+entitlement access
+audio streaming
+future course platform
+Nhưng cũng CHƯA cần microservice
+Vì:
+single-owner platform
+traffic chưa quá lớn
+team nhỏ
+domain chưa đủ lớn để distributed system
+Kết luận đúng:
+Modular Monolith
+2. KIẾN TRÚC ĐỀ XUẤT
+Kiến trúc phù hợp nhất
+Modular Monolith + DDD-lite + Clean Architecture
+Vì sao?
+Lý do
+Ý nghĩa
+Domain nhiều
+cần module separation
+Chưa đủ lớn cho microservice
+tránh complexity
+Có media processing
+cần clean layering
+Có subscription/access policy
+cần business isolation
+3. TECH STACK ĐỀ XUẤT
+BACKEND
+Đề xuất mạnh nhất
+Java Spring Boot
+Vì sao phù hợp?
+Lý do
+Ý nghĩa
+Enterprise-ready
+rất mạnh domain business
+Security mạnh
+Spring Security
+Transaction tốt
+commerce/payment
+Modular tốt
+domain separation
+Scale tốt
+lâu dài
+Media handling tốt
+upload/stream
+Stack backend
+Java 21
+Spring Boot
+Spring Security
+Spring Data JPA
+Hibernate
+Maven
+4. DATABASE
+Khuyên dùng
+PostgreSQL
+Vì sao?
+Lý do
+Ý nghĩa
+mạnh relational
+commerce domain
+JSON support
+metadata linh hoạt
+indexing tốt
+search/filter
+scale tốt
+lâu dài
+KHÔNG nên dùng
+MongoDB
+cho core commerce.
+Vì:
+order/payment/subscription
+relational rất mạnh
+5. MEDIA STORAGE
+KHÔNG lưu file trong DB
+Nên dùng
+AWS S3 / Cloud Storage
+Vì sao?
+Asset
+Lý do
+PDF
+file lớn
+MP3
+streaming
+Preview images
+CDN
+Video
+scale
+Storage strategy
+Loại
+Visibility
+Original files
+private
+Preview assets
+public CDN
+Full audio
+protected stream
+6. FRONTEND
+Khuyên dùng
+Next.js + React
+Vì sao?
+Lý do
+Ý nghĩa
+SEO tốt
+public music content
+SSR
+Google index
+Media UI mạnh
+preview/audio
+scalable
+future course
+Frontend stack
+Next.js
+React
+TypeScript
+TailwindCSS
+7. AUTHENTICATION
+Đề xuất
+JWT + Refresh Token
+Role
+ADMIN
+CUSTOMER
+PRO_MEMBER
+Nhưng lưu ý:
+PRO_MEMBER:
+KHÔNG phải role thật sự
+mà là entitlement/subscription
+8. SUBSCRIPTION SYSTEM
+Core entities
+SubscriptionPlan
+Subscription
+Entitlement
+Vì sao cần Entitlement?
+Do:
+audio access ≠ pdf access
+Đây là phần business quan trọng nhất.
+9. MEDIA PROCESSING
+Đây là module đặc biệt
+PDF Preview Pipeline
+Upload PDF
+↓
+Convert PDF → images
+↓
+Apply watermark
+↓
+Generate preview pages
+↓
+Store preview assets
+Công cụ phù hợp
+Java libraries
+Apache PDFBox
+OpenPDF
+ImageIO
+10. AUDIO STREAMING
+Guest
+Nghe:
+preview only
+Pro/Purchased
+Nghe:
+full stream
+Kiến trúc đúng
+Protected Media Streaming
+KHÔNG expose trực tiếp file mp3.
+11. PAYMENT
+Nếu ở VN
+Khuyên:
+VNPay
+Momo
+ZaloPay
+Nếu global
+Stripe
+PayPal
+12. SEARCH SYSTEM
+Phase đầu
+Dùng:
+PostgreSQL Full Text Search
+Phase lớn hơn
+Mới cân nhắc:
+Elasticsearch
+13. CACHING
+Dùng
+Redis
+Cache cho:
+product pages
+preview metadata
+top charts
+subscription validation
+14. FILE DELIVERY STRATEGY
+Public assets
+preview images
+thumbnails
+→ CDN/public access
+Protected assets
+full PDF
+full audio
+→ signed URL / token access
+15. KIẾN TRÚC MODULE ĐỀ XUẤT
+com.scoreverse
+├── auth
+├── user
+├── catalog
+├── media
+├── commerce
+├── subscription
+├── analytics
+├── common
+16. MODULE RESPONSIBILITIES
+auth
+login
+JWT
+permissions
+catalog
+products
+variants
+metadata
+tags
+media
+upload
+preview generation
+streaming
+watermark
+commerce
+cart
+order
+payment
+subscription
+plans
+entitlement
+access control
+analytics
+reports
+top selling
+top streamed
+17. DATABASE THINKING
+Core tables
+users
+products
+product_variants
+media_assets
+orders
+order_items
+subscriptions
+entitlements
+wishlists
+payments
+18. SECURITY STRATEGY
+Quan trọng vì digital assets
+Cần:
+signed URLs
+watermark
+permission checking
+stream authorization
+rate limiting
+19. HƯỚNG TRIỂN KHAI THỰC TẾ
+Phase 1 — MVP
+Mục tiêu
+Bán được sản phẩm.
+Features
+- Authentication
+- Product catalog
+- PDF preview
+- Audio preview
+- Cart
+- Payment
+- Order
+- Download purchased PDF
+- Pro subscription
+- Full audio for Pro
+Phase 2
+- Product variants
+- Reviews
+- Analytics
+- Recommendation
+Phase 3
+- Course platform
+- Video streaming
+- Interactive sheet player
+- Auto transpose
+20. ĐIỀU QUAN TRỌNG NHẤT
+Dự án này KHÔNG nên tư duy:
+CRUD application
+Mà phải tư duy:
+Digital Content Platform
+Vì business thật sự nằm ở:
+Capability
+Quan trọng
+Media access
+rất cao
+Subscription
+rất cao
+Content protection
+rất cao
+Product architecture
+rất cao
+Preview system
+rất cao
+21. KẾT LUẬN CÔNG NGHỆ ĐỀ XUẤT
+Backend
+Java 21
+Spring Boot
+Spring Security
+JPA/Hibernate
+Frontend
+Next.js
+React
+TypeScript
+TailwindCSS
+Database
+PostgreSQL
+Redis
+Storage
+AWS S3 / Cloud Storage
+CDN
+Architecture
+Modular Monolith
+DDD-lite
+Clean Architecture
+Hướng triển khai đúng
+Phase-based evolution
+KHÔNG cố build:
+full enterprise ecosystem ngay từ đầu

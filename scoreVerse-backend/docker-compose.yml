@@ -1,0 +1,26 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: scoreverse-postgres
+    environment:
+      POSTGRES_DB: scoreverse
+      POSTGRES_USER: scoreverse
+      POSTGRES_PASSWORD: scoreverse
+    ports:
+      - "5432:5432"
+    volumes:
+      - scoreverse_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scoreverse -d scoreverse"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: scoreverse-redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  scoreverse_pg_data:

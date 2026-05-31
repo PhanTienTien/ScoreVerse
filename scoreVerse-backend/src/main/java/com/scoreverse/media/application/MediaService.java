@@ -109,7 +109,7 @@ public class MediaService {
         asset.setProcessingStatus(mediaType == MediaType.PDF_ORIGINAL ? ProcessingStatus.PENDING : ProcessingStatus.READY);
         asset.setCreatedAt(Instant.now());
         if (isPublicPreviewType(mediaType)) {
-            asset.setPublicUrl(buildPublicUrl(asset.getId(), mediaType));
+            asset.setPublicUrl(buildPublicUrl(asset.getId()));
         }
         mediaAssetRepository.save(asset);
 
@@ -181,11 +181,8 @@ public class MediaService {
         }
     }
 
-    private String buildPublicUrl(UUID assetId, MediaType mediaType) {
-        String path = mediaType == MediaType.AUDIO_PREVIEW
-                ? "/api/v1/media/" + assetId + "/preview"
-                : "/api/v1/media/" + assetId + "/preview";
-        return storageProperties.getPublicBaseUrl() + path;
+    private String buildPublicUrl(UUID assetId) {
+        return storageProperties.getPublicBaseUrl() + "/api/v1/media/" + assetId + "/preview";
     }
 
     private static boolean isPublicPreviewType(MediaType type) {

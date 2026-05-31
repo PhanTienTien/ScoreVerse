@@ -8,9 +8,4 @@ public record AddCartItemRequest(
         @NotNull UUID variantId,
         @Min(1) int quantity
 ) {
-    public AddCartItemRequest {
-        if (quantity < 1) {
-            quantity = 1;
-        }
-    }
 }

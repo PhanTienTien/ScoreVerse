@@ -83,8 +83,8 @@ public class CatalogService {
         product.setCreatedAt(now);
         product.setUpdatedAt(now);
         productRepository.save(product);
-        productSearchRepository.refreshSearchVector(product.getId());
         syncTags(product, request.tags());
+        productSearchRepository.refreshSearchVector(product.getId());
         return toAdminDetail(product);
     }
 
@@ -108,11 +108,11 @@ public class CatalogService {
         }
         product.setUpdatedAt(Instant.now());
         productRepository.save(product);
-        productSearchRepository.refreshSearchVector(product.getId());
         if (request.tags() != null) {
             productTagRepository.deleteByIdProductId(productId);
             syncTags(product, request.tags());
         }
+        productSearchRepository.refreshSearchVector(product.getId());
         return toAdminDetail(product);
     }
 

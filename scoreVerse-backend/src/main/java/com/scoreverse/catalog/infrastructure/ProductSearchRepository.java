@@ -92,10 +92,17 @@ public class ProductSearchRepository {
 
     public void refreshSearchVector(java.util.UUID productId) {
         entityManager.createNativeQuery("""
-                        UPDATE products
+                        UPDATE products p
                         SET search_vector = to_tsvector('simple',
-                            coalesce(title, '') || ' ' || coalesce(description, ''))
-                        WHERE id = :id
+                            coalesce(p.title, '') || ' ' ||
+                            coalesce(p.description, '') || ' ' ||
+                            coalesce((
+                                SELECT string_agg(t.name, ' ')
+                                FROM product_tags pt
+                                JOIN tags t ON t.id = pt.tag_id
+                                WHERE pt.product_id = p.id
+                            ), ''))
+                        WHERE p.id = :id
                         """)
                 .setParameter("id", productId)
                 .executeUpdate();

@@ -5,8 +5,7 @@ import com.scoreverse.catalog.infrastructure.ProductVariantRepository;
 import com.scoreverse.common.exception.ApiException;
 import com.scoreverse.common.exception.ErrorCode;
 import com.scoreverse.identity.domain.UserEntity;
-import com.scoreverse.identity.infrastructure.UserRepository;
-import com.scoreverse.identity.security.AuthenticatedUser;
+import com.scoreverse.identity.security.SecurityContextHelper;
 import com.scoreverse.subscription.api.dto.WishlistItemResponse;
 import com.scoreverse.subscription.domain.WishlistItemEntity;
 import com.scoreverse.subscription.domain.WishlistItemId;
@@ -15,8 +14,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,21 +22,21 @@ public class WishlistService {
 
     private final WishlistRepository wishlistRepository;
     private final ProductVariantRepository variantRepository;
-    private final UserRepository userRepository;
+    private final SecurityContextHelper securityContextHelper;
 
     public WishlistService(
             WishlistRepository wishlistRepository,
             ProductVariantRepository variantRepository,
-            UserRepository userRepository
+            SecurityContextHelper securityContextHelper
     ) {
         this.wishlistRepository = wishlistRepository;
         this.variantRepository = variantRepository;
-        this.userRepository = userRepository;
+        this.securityContextHelper = securityContextHelper;
     }
 
     @Transactional(readOnly = true)
     public List<WishlistItemResponse> getWishlist() {
-        UUID userId = requireUserId();
+        UUID userId = securityContextHelper.requireUserId();
         return wishlistRepository.findByUserIdOrderByCreatedAtDesc(userId)
                 .stream()
                 .map(WishlistItemResponse::from)
@@ -48,7 +45,7 @@ public class WishlistService {
 
     @Transactional
     public void addToWishlist(UUID variantId) {
-        UserEntity user = requireUser();
+        UserEntity user = securityContextHelper.requireUser();
         ProductVariantEntity variant = variantRepository.findById(variantId)
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, HttpStatus.NOT_FOUND, "Variant not found"));
 
@@ -67,22 +64,7 @@ public class WishlistService {
 
     @Transactional
     public void removeFromWishlist(UUID variantId) {
-        UUID userId = requireUserId();
+        UUID userId = securityContextHelper.requireUserId();
         wishlistRepository.deleteById(new WishlistItemId(userId, variantId));
-    }
-
-    private UUID requireUserId() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof AuthenticatedUser user) {
-            return user.getId();
-        }
-        throw new ApiException(ErrorCode.AUTH_INVALID, HttpStatus.UNAUTHORIZED, "Authentication required");
-    }
-
-    private UserEntity requireUser() {
-        UUID userId = requireUserId();
-        return userRepository.findById(userId)
-                .orElseThrow(() -> new ApiException(
-                        ErrorCode.AUTH_INVALID, HttpStatus.UNAUTHORIZED, "User not found"));
     }
 }

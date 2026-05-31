@@ -12,8 +12,7 @@ import com.scoreverse.commerce.infrastructure.vnpay.VnPayClient;
 import com.scoreverse.common.exception.ApiException;
 import com.scoreverse.common.exception.ErrorCode;
 import com.scoreverse.identity.domain.UserEntity;
-import com.scoreverse.identity.infrastructure.UserRepository;
-import com.scoreverse.identity.security.AuthenticatedUser;
+import com.scoreverse.identity.security.SecurityContextHelper;
 import com.scoreverse.subscription.api.dto.SubscriptionCheckoutResponse;
 import com.scoreverse.subscription.api.dto.SubscriptionPlanResponse;
 import com.scoreverse.subscription.api.dto.SubscriptionStatusResponse;
@@ -29,12 +28,10 @@ import com.scoreverse.subscription.infrastructure.EntitlementRepository;
 import com.scoreverse.subscription.infrastructure.SubscriptionPlanRepository;
 import com.scoreverse.subscription.infrastructure.SubscriptionRepository;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,7 +45,7 @@ public class SubscriptionService {
     private final SubscriptionRepository subscriptionRepository;
     private final SubscriptionPlanRepository subscriptionPlanRepository;
     private final EntitlementRepository entitlementRepository;
-    private final UserRepository userRepository;
+    private final SecurityContextHelper securityContextHelper;
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
     private final OrderNumberGenerator orderNumberGenerator;
@@ -58,7 +55,7 @@ public class SubscriptionService {
             SubscriptionRepository subscriptionRepository,
             SubscriptionPlanRepository subscriptionPlanRepository,
             EntitlementRepository entitlementRepository,
-            UserRepository userRepository,
+            SecurityContextHelper securityContextHelper,
             OrderRepository orderRepository,
             PaymentRepository paymentRepository,
             OrderNumberGenerator orderNumberGenerator,
@@ -67,7 +64,7 @@ public class SubscriptionService {
         this.subscriptionRepository = subscriptionRepository;
         this.subscriptionPlanRepository = subscriptionPlanRepository;
         this.entitlementRepository = entitlementRepository;
-        this.userRepository = userRepository;
+        this.securityContextHelper = securityContextHelper;
         this.orderRepository = orderRepository;
         this.paymentRepository = paymentRepository;
         this.orderNumberGenerator = orderNumberGenerator;
@@ -84,7 +81,7 @@ public class SubscriptionService {
 
     @Transactional(readOnly = true)
     public SubscriptionStatusResponse getMySubscription() {
-        UUID userId = requireUserId();
+        UUID userId = securityContextHelper.requireUserId();
         return subscriptionRepository
                 .findEffectiveSubscription(userId, Instant.now(), EFFECTIVE_STATUSES)
                 .map(SubscriptionStatusResponse::from)
@@ -94,7 +91,7 @@ public class SubscriptionService {
 
     @Transactional
     public SubscriptionCheckoutResponse checkoutSubscription(String planCode, String clientIp) {
-        UserEntity user = requireUser();
+        UserEntity user = securityContextHelper.requireUser();
 
         subscriptionRepository.findEffectiveSubscription(user.getId(), Instant.now(), EFFECTIVE_STATUSES)
                 .ifPresent(existing -> {
@@ -167,7 +164,7 @@ public class SubscriptionService {
 
     @Transactional
     public SubscriptionStatusResponse cancelSubscription() {
-        UUID userId = requireUserId();
+        UUID userId = securityContextHelper.requireUserId();
         SubscriptionEntity sub = subscriptionRepository
                 .findEffectiveSubscription(userId, Instant.now(), List.of(SubscriptionStatus.ACTIVE))
                 .orElseThrow(() -> new ApiException(
@@ -217,23 +214,8 @@ public class SubscriptionService {
 
     private static Instant computePeriodEnd(Instant from, BillingInterval interval) {
         return switch (interval) {
-            case MONTH -> from.plus(30, ChronoUnit.DAYS);
-            case YEAR -> from.plus(365, ChronoUnit.DAYS);
+            case MONTH -> from.atZone(ZoneOffset.UTC).plusMonths(1).toInstant();
+            case YEAR -> from.atZone(ZoneOffset.UTC).plusYears(1).toInstant();
         };
-    }
-
-    private UUID requireUserId() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof AuthenticatedUser user) {
-            return user.getId();
-        }
-        throw new ApiException(ErrorCode.AUTH_INVALID, HttpStatus.UNAUTHORIZED, "Authentication required");
-    }
-
-    private UserEntity requireUser() {
-        UUID userId = requireUserId();
-        return userRepository.findById(userId)
-                .orElseThrow(() -> new ApiException(
-                        ErrorCode.AUTH_INVALID, HttpStatus.UNAUTHORIZED, "User not found"));
     }
 }

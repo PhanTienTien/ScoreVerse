@@ -27,7 +27,10 @@ public class StorageKeyFactory {
 
     public static String extensionFor(MediaType mediaType, String originalFilename) {
         if (originalFilename != null && originalFilename.contains(".")) {
-            return originalFilename.substring(originalFilename.lastIndexOf('.'));
+            String raw = originalFilename.substring(originalFilename.lastIndexOf('.')).toLowerCase();
+            if (raw.matches("\\.[a-z0-9]{1,10}")) {
+                return raw;
+            }
         }
         return switch (mediaType) {
             case PDF_ORIGINAL -> ".pdf";

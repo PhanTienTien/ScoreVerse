@@ -2,6 +2,7 @@ package com.scoreverse.common.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.scoreverse.common.exception.ErrorCode;
+import com.scoreverse.common.ratelimit.RateLimitingFilter;
 import com.scoreverse.common.web.ApiErrorResponse;
 import com.scoreverse.identity.security.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
@@ -26,15 +27,18 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final RateLimitingFilter rateLimitingFilter;
     private final CorsProperties corsProperties;
     private final ObjectMapper objectMapper;
 
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
+            RateLimitingFilter rateLimitingFilter,
             CorsProperties corsProperties,
             ObjectMapper objectMapper
     ) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.rateLimitingFilter = rateLimitingFilter;
         this.corsProperties = corsProperties;
         this.objectMapper = objectMapper;
     }
@@ -76,7 +80,8 @@ public class SecurityConfig {
                                 throw new jakarta.servlet.ServletException(ioException);
                             }
                         }))
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(rateLimitingFilter, JwtAuthenticationFilter.class);
         return http.build();
     }
 

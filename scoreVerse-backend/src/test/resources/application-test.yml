@@ -1,6 +1,8 @@
 scoreverse:
   media:
     storage-root: target/test-media-storage
+  rate-limit:
+    enabled: false
   vnpay:
     tmn-code: SCOREVERSE01
     hash-secret: SCOREVERSE_TEST_HASH_SECRET_32CHARS_MIN

@@ -13,6 +13,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -53,6 +54,13 @@ public class GlobalExceptionHandler {
     ResponseEntity<ApiErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex) {
         return ResponseEntity.badRequest()
                 .body(new ApiErrorResponse(ErrorCode.BAD_REQUEST, "Malformed or missing request body"));
+    }
+
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    void handleClientDisconnect(AsyncRequestNotUsableException ex) {
+        // Browser closed the connection mid-stream (normal for <audio preload="metadata">
+        // and for range requests that get cancelled). Do not attempt to write a response.
+        log.debug("Client disconnected during media streaming: {}", ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)

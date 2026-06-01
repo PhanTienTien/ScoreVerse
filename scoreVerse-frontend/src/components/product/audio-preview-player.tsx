@@ -7,9 +7,10 @@ import { cn } from "@/lib/utils";
 interface AudioPreviewPlayerProps {
   src: string;
   title: string;
+  label?: string;
 }
 
-export function AudioPreviewPlayer({ src, title }: AudioPreviewPlayerProps) {
+export function AudioPreviewPlayer({ src, title, label = "Preview" }: AudioPreviewPlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -63,7 +64,7 @@ export function AudioPreviewPlayer({ src, title }: AudioPreviewPlayerProps) {
 
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-gray-900 truncate">{title}</p>
-          <p className="text-xs text-brand-600 mt-0.5">Preview</p>
+          <p className="text-xs text-brand-600 mt-0.5">{label}</p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">

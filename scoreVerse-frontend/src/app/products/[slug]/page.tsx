@@ -83,7 +83,7 @@ export default function ProductDetailPage({ params }: Props) {
                 <Crown className="h-4 w-4 text-brand-600" />
                 <h3 className="text-sm font-medium text-brand-700">Audio đầy đủ (Pro)</h3>
               </div>
-              <AudioPreviewPlayer src={mediaUrl.stream(audioFull.id)} title={product.title} />
+              <AudioPreviewPlayer src={mediaUrl.stream(audioFull.id)} title={product.title} label="Đầy đủ (Pro)" />
             </div>
           )}
 

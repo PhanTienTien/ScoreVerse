@@ -48,6 +48,7 @@ public record VariantResponse(
         return type == MediaType.THUMBNAIL
                 || type == MediaType.IMAGE_PREVIEW
                 || type == MediaType.PDF_PREVIEW_PAGE
-                || type == MediaType.AUDIO_PREVIEW;
+                || type == MediaType.AUDIO_PREVIEW
+                || type == MediaType.AUDIO_FULL; // ID exposed; content gated by /stream endpoint
     }
 }

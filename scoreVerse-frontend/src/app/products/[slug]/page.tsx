@@ -36,8 +36,8 @@ export default function ProductDetailPage({ params }: Props) {
 
   const variant = selectedVariant ?? product?.variants[0] ?? null;
 
-  const audioPreview = variant?.mediaAssets.find(a => a.mediaType === "AUDIO_PREVIEW" && a.processingStatus === "READY");
-  const pdfPreviews = variant?.mediaAssets.filter(a => a.mediaType === "PDF_PREVIEW_PAGE" && a.processingStatus === "READY") ?? [];
+  const audioPreview = variant?.mediaAssets?.find(a => a.mediaType === "AUDIO_PREVIEW" && a.processingStatus === "READY");
+  const pdfPreviews = variant?.mediaAssets?.filter(a => a.mediaType === "PDF_PREVIEW_PAGE" && a.processingStatus === "READY") ?? [];
 
   const handleAddToCart = async () => {
     if (!isAuthenticated) { router.push("/auth/login"); return; }

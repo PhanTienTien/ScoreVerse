@@ -54,11 +54,19 @@ export function ProductCard({ product }: ProductCardProps) {
 
   return (
     <Link href={`/products/${product.slug}`} className="group card overflow-hidden flex flex-col hover:shadow-md transition-shadow">
-      {/* Thumbnail placeholder */}
-      <div className="relative aspect-[4/3] bg-gradient-to-br from-brand-100 to-purple-100 flex items-center justify-center">
-        <div className="text-brand-300 group-hover:text-brand-400 transition-colors">
-          <Music className="h-12 w-12" />
-        </div>
+      {/* Thumbnail */}
+      <div className="relative aspect-[4/3] bg-gradient-to-br from-brand-100 to-purple-100 flex items-center justify-center overflow-hidden">
+        {product.thumbnailUrl ? (
+          <img
+            src={product.thumbnailUrl}
+            alt={product.title}
+            className="absolute inset-0 w-full h-full object-cover object-top"
+          />
+        ) : (
+          <div className="text-brand-300 group-hover:text-brand-400 transition-colors">
+            <Music className="h-12 w-12" />
+          </div>
+        )}
         {/* Wishlist button */}
         {isAuthenticated && (
           <button

@@ -310,6 +310,7 @@ public class CatalogService {
                 loadTagNames(product.getId()),
                 minPrice,
                 variants.isEmpty() ? null : "VND",
+                resolveThumbnailUrl(product.getId()),
                 null, null, null
         );
     }
@@ -330,10 +331,23 @@ public class CatalogService {
                 loadTagNames(product.getId()),
                 minPrice,
                 variants.isEmpty() ? null : "VND",
+                resolveThumbnailUrl(product.getId()),
                 product.getStatus(),
                 product.getVisibility(),
                 product.getUpdatedAt()
         );
+    }
+
+    private String resolveThumbnailUrl(UUID productId) {
+        Pageable first = PageRequest.of(0, 1);
+        return mediaAssetRepository
+                .findReadyPublicAssets(productId, MediaType.THUMBNAIL, ProcessingStatus.READY, first)
+                .stream().findFirst()
+                .or(() -> mediaAssetRepository
+                        .findReadyPublicAssets(productId, MediaType.PDF_PREVIEW_PAGE, ProcessingStatus.READY, first)
+                        .stream().findFirst())
+                .map(MediaAssetEntity::getPublicUrl)
+                .orElse(null);
     }
 
     private List<VariantResponse> loadVariants(UUID productId, boolean isAdmin) {

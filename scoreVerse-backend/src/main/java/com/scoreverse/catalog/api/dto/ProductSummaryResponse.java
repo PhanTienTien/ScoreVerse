@@ -19,6 +19,7 @@ public record ProductSummaryResponse(
         List<String> tags,
         Long minPriceAmount,
         String currency,
+        String thumbnailUrl,
         // Admin-only fields (null in public API)
         ProductStatus status,
         ProductVisibility visibility,

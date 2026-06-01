@@ -98,6 +98,29 @@ public class MediaJobExecutor {
             mediaAssetRepository.save(preview);
         }
 
+        // Auto-generate THUMBNAIL from page 1 if the variant has none yet
+        if (!pages.isEmpty()) {
+            boolean hasThumbnail = !mediaAssetRepository
+                    .findByProductIdAndVariantIdAndMediaType(productId, variantId, MediaType.THUMBNAIL)
+                    .isEmpty();
+            if (!hasThumbnail) {
+                byte[] thumbBytes = pages.get(0).pngBytes();
+                String thumbKey = storageKeyFactory.buildThumbnailKey(productId, variantId, source.getId());
+                objectStorage.store(thumbKey, new ByteArrayInputStream(thumbBytes), thumbBytes.length, "image/png");
+
+                MediaAssetEntity thumbnail = new MediaAssetEntity();
+                thumbnail.setId(UUID.randomUUID());
+                thumbnail.setProduct(source.getProduct());
+                thumbnail.setVariant(source.getVariant());
+                thumbnail.setMediaType(MediaType.THUMBNAIL);
+                thumbnail.setStorageKey(thumbKey);
+                thumbnail.setProcessingStatus(ProcessingStatus.READY);
+                thumbnail.setCreatedAt(now);
+                thumbnail.setPublicUrl(storageProperties.getPublicBaseUrl() + "/api/v1/media/" + thumbnail.getId() + "/preview");
+                mediaAssetRepository.save(thumbnail);
+            }
+        }
+
         source.setProcessingStatus(ProcessingStatus.READY);
         mediaAssetRepository.save(source);
 

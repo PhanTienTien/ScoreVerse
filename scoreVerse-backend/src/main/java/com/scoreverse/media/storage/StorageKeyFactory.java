@@ -16,6 +16,10 @@ public class StorageKeyFactory {
         );
     }
 
+    public String buildThumbnailKey(UUID productId, UUID variantId, UUID sourceAssetId) {
+        return "products/%s/variants/%s/previews/%s-thumbnail.png".formatted(productId, variantId, sourceAssetId);
+    }
+
     public String buildPreviewPageKey(UUID productId, UUID variantId, UUID sourceAssetId, int pageIndex) {
         return "products/%s/variants/%s/previews/%s-page-%d.png".formatted(
                 productId,

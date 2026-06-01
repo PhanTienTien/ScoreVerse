@@ -72,6 +72,7 @@ export interface ProductSummary {
   tags: string[];
   minPriceAmount: number | null;
   currency: string | null;
+  thumbnailUrl: string | null;
   // Admin-only (null in public API)
   status: ProductStatus | null;
   visibility: "PUBLIC" | "HIDDEN" | null;

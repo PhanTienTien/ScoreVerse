@@ -361,6 +361,21 @@ export const adminApi = {
     return request<PageResponse<AdminUserSummary>>(`/api/v1/admin/users?${qs}`);
   },
 
+  createUser: (data: { email: string; password: string; role?: string }) =>
+    request<UserProfile>("/api/v1/admin/users", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  updateUser: (id: string, data: { email?: string; role?: string; status?: string; newPassword?: string }) =>
+    request<UserProfile>(`/api/v1/admin/users/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+
+  deleteUser: (id: string) =>
+    request<void>(`/api/v1/admin/users/${id}`, { method: "DELETE" }),
+
   updateUserStatus: (id: string, status: "ACTIVE" | "DISABLED") =>
     request<UserProfile>(`/api/v1/admin/users/${id}/status`, {
       method: "PATCH",

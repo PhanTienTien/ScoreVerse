@@ -7,10 +7,12 @@ import com.scoreverse.catalog.infrastructure.MediaAssetRepository;
 import com.scoreverse.media.domain.MediaJobStatus;
 import com.scoreverse.media.domain.MediaProcessingJobEntity;
 import com.scoreverse.media.infrastructure.MediaProcessingJobRepository;
+import com.scoreverse.media.storage.MediaStorageProperties;
 import com.scoreverse.media.storage.ObjectStorage;
 import com.scoreverse.media.storage.StorageKeyFactory;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
@@ -31,19 +33,25 @@ public class MediaJobExecutor {
     private final ObjectStorage objectStorage;
     private final PdfPreviewProcessor pdfPreviewProcessor;
     private final StorageKeyFactory storageKeyFactory;
+    private final FfmpegAudioProcessor ffmpegAudioProcessor;
+    private final MediaStorageProperties storageProperties;
 
     public MediaJobExecutor(
             MediaProcessingJobRepository jobRepository,
             MediaAssetRepository mediaAssetRepository,
             ObjectStorage objectStorage,
             PdfPreviewProcessor pdfPreviewProcessor,
-            StorageKeyFactory storageKeyFactory
+            StorageKeyFactory storageKeyFactory,
+            FfmpegAudioProcessor ffmpegAudioProcessor,
+            MediaStorageProperties storageProperties
     ) {
         this.jobRepository = jobRepository;
         this.mediaAssetRepository = mediaAssetRepository;
         this.objectStorage = objectStorage;
         this.pdfPreviewProcessor = pdfPreviewProcessor;
         this.storageKeyFactory = storageKeyFactory;
+        this.ffmpegAudioProcessor = ffmpegAudioProcessor;
+        this.storageProperties = storageProperties;
     }
 
     @Transactional
@@ -90,6 +98,42 @@ public class MediaJobExecutor {
         }
 
         source.setProcessingStatus(ProcessingStatus.READY);
+        mediaAssetRepository.save(source);
+
+        job.setStatus(MediaJobStatus.DONE);
+        job.setFinishedAt(Instant.now());
+        jobRepository.save(job);
+    }
+
+    @Transactional
+    public void runAudioPreviewTrimJob(UUID jobId) throws IOException, InterruptedException {
+        MediaProcessingJobEntity job = jobRepository.findById(jobId)
+                .orElseThrow(() -> new IllegalStateException("Job not found: " + jobId));
+        if (job.getStatus() != MediaJobStatus.QUEUED) {
+            return;
+        }
+        job.setStatus(MediaJobStatus.RUNNING);
+        jobRepository.save(job);
+
+        MediaAssetEntity source = job.getMediaAsset();
+        Path sourcePath = objectStorage.resolvePath(source.getStorageKey());
+
+        double totalSeconds = ffmpegAudioProcessor.readDurationSeconds(sourcePath);
+        double previewSeconds = totalSeconds / 3.0;
+
+        byte[] trimmedBytes = ffmpegAudioProcessor.trimToSeconds(sourcePath, previewSeconds);
+
+        // Overwrite the original file in-place with the trimmed version
+        objectStorage.store(
+                source.getStorageKey(),
+                new ByteArrayInputStream(trimmedBytes),
+                trimmedBytes.length,
+                "audio/mpeg"
+        );
+
+        source.setProcessingStatus(ProcessingStatus.READY);
+        source.setDurationSeconds((int) Math.round(previewSeconds));
+        source.setPublicUrl(storageProperties.getPublicBaseUrl() + "/api/v1/media/" + source.getId() + "/preview");
         mediaAssetRepository.save(source);
 
         job.setStatus(MediaJobStatus.DONE);

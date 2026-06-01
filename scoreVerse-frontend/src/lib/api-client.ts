@@ -252,8 +252,11 @@ export const wishlistApi = {
 
 export const mediaUrl = {
   preview: (assetId: string) => `${BASE}/api/v1/media/${assetId}/preview`,
-  stream: (assetId: string, token: string) =>
-    `${BASE}/api/v1/media/${assetId}/stream?token=${token}`,
+  stream: (assetId: string) => {
+    const token = tokenStorage.getAccess();
+    const base = `${BASE}/api/v1/media/${assetId}/stream`;
+    return token ? `${base}?token=${encodeURIComponent(token)}` : base;
+  },
   download: (assetId: string) => `${BASE}/api/v1/media/${assetId}/download`,
 };
 

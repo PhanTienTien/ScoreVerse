@@ -30,4 +30,18 @@ public class MediaAsyncProcessor {
             }
         }
     }
+
+    @Async("mediaTaskExecutor")
+    public void processAudioPreviewTrimJob(UUID jobId) {
+        try {
+            jobExecutor.runAudioPreviewTrimJob(jobId);
+        } catch (Exception e) {
+            log.error("Audio preview trim job {} failed", jobId, e);
+            try {
+                jobExecutor.markJobFailed(jobId, e.getMessage());
+            } catch (Exception ex) {
+                log.error("Failed to mark job {} as failed", jobId, ex);
+            }
+        }
+    }
 }

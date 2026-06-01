@@ -33,9 +33,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
+        // Check Authorization header first; fall back to ?token= query param
+        // (used by browser <audio> elements that cannot set custom headers)
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
+        String token = null;
         if (header != null && header.startsWith("Bearer ")) {
-            String token = header.substring(7);
+            token = header.substring(7);
+        } else {
+            String queryToken = request.getParameter("token");
+            if (queryToken != null && !queryToken.isBlank()) {
+                token = queryToken;
+            }
+        }
+        if (token != null) {
             try {
                 JwtService.JwtUserClaims claims = jwtService.parseAccessToken(token);
                 Optional<UserEntity> userOpt = userRepository.findById(claims.userId());

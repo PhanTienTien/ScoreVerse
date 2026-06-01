@@ -3,8 +3,8 @@
 import { use, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { ShoppingCart, Download, Music, Tag, ChevronDown, ChevronUp } from "lucide-react";
-import { catalogApi } from "@/lib/api-client";
+import { ShoppingCart, Download, Music, Tag, ChevronDown, ChevronUp, Crown } from "lucide-react";
+import { catalogApi, subscriptionApi, mediaUrl } from "@/lib/api-client";
 import { useCartStore } from "@/store/cart";
 import { useAuthStore } from "@/store/auth";
 import { formatPrice, difficultyLabel } from "@/lib/utils";
@@ -29,6 +29,13 @@ export default function ProductDetailPage({ params }: Props) {
     queryFn: () => catalogApi.getProduct(slug),
   });
 
+  const { data: subscription } = useQuery({
+    queryKey: ["my-subscription"],
+    queryFn: subscriptionApi.mySubscription,
+    enabled: isAuthenticated,
+    retry: false,
+  });
+
   const [selectedVariant, setSelectedVariant] = useState<Variant | null>(null);
   const [addingToCart, setAddingToCart] = useState(false);
   const [cartMsg, setCartMsg] = useState("");
@@ -37,7 +44,10 @@ export default function ProductDetailPage({ params }: Props) {
   const variant = selectedVariant ?? product?.variants[0] ?? null;
 
   const audioPreview = variant?.mediaAssets?.find(a => a.mediaType === "AUDIO_PREVIEW" && a.processingStatus === "READY");
+  const audioFull = variant?.mediaAssets?.find(a => a.mediaType === "AUDIO_FULL" && a.processingStatus === "READY");
   const pdfPreviews = variant?.mediaAssets?.filter(a => a.mediaType === "PDF_PREVIEW_PAGE" && a.processingStatus === "READY") ?? [];
+
+  const hasPro = subscription?.status === "ACTIVE" || subscription?.status === "CANCELLED";
 
   const handleAddToCart = async () => {
     if (!isAuthenticated) { router.push("/auth/login"); return; }
@@ -65,10 +75,40 @@ export default function ProductDetailPage({ params }: Props) {
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-3">
         {/* Left: Media preview */}
         <div className="lg:col-span-2 space-y-6">
+          {/* Full audio — Pro only */}
+          {audioFull && hasPro && (
+            <div className="card p-5 border-brand-200 bg-brand-50/30">
+              <div className="flex items-center gap-2 mb-3">
+                <Crown className="h-4 w-4 text-brand-600" />
+                <h3 className="text-sm font-medium text-brand-700">Audio đầy đủ (Pro)</h3>
+              </div>
+              <AudioPreviewPlayer src={mediaUrl.stream(audioFull.id)} title={product.title} />
+            </div>
+          )}
+
+          {/* Full audio — teaser for non-Pro */}
+          {audioFull && !hasPro && (
+            <div className="card p-5 border-dashed border-brand-200">
+              <div className="flex items-center gap-3">
+                <Crown className="h-5 w-5 text-brand-400 shrink-0" />
+                <div>
+                  <p className="text-sm font-medium text-gray-700">Bản này có audio đầy đủ</p>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Đăng ký{" "}
+                    <a href="/subscription" className="text-brand-600 hover:underline font-medium">
+                      gói Pro
+                    </a>{" "}
+                    để nghe không giới hạn
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Audio preview */}
           {audioPreview?.publicUrl && (
             <div className="card p-5">
-              <h3 className="text-sm font-medium text-gray-500 mb-3">Preview audio</h3>
+              <h3 className="text-sm font-medium text-gray-500 mb-3">Preview audio (1/3 bản)</h3>
               <AudioPreviewPlayer src={audioPreview.publicUrl} title={product.title} />
             </div>
           )}

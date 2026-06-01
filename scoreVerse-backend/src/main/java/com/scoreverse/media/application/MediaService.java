@@ -102,34 +102,47 @@ public class MediaService {
             throw new ApiException(ErrorCode.BAD_REQUEST, HttpStatus.BAD_REQUEST, "Failed to read uploaded file");
         }
 
+        // PDF_ORIGINAL and AUDIO_PREVIEW both require async post-processing
+        boolean needsAsyncProcessing = (mediaType == MediaType.PDF_ORIGINAL || mediaType == MediaType.AUDIO_PREVIEW);
+
         MediaAssetEntity asset = new MediaAssetEntity();
         asset.setId(UUID.randomUUID());
         asset.setProduct(variant.getProduct());
         asset.setVariant(variant);
         asset.setMediaType(mediaType);
         asset.setStorageKey(storageKey);
-        asset.setProcessingStatus(mediaType == MediaType.PDF_ORIGINAL ? ProcessingStatus.PENDING : ProcessingStatus.READY);
+        asset.setProcessingStatus(needsAsyncProcessing ? ProcessingStatus.PENDING : ProcessingStatus.READY);
         asset.setCreatedAt(Instant.now());
-        if (isPublicPreviewType(mediaType)) {
+        // Public URL is set immediately only for preview types that don't need processing
+        if (isPublicPreviewType(mediaType) && !needsAsyncProcessing) {
             asset.setPublicUrl(buildPublicUrl(asset.getId()));
         }
         mediaAssetRepository.save(asset);
 
-        if (mediaType == MediaType.PDF_ORIGINAL) {
+        if (needsAsyncProcessing) {
+            MediaJobType jobType = (mediaType == MediaType.PDF_ORIGINAL)
+                    ? MediaJobType.PDF_PREVIEW
+                    : MediaJobType.AUDIO_PREVIEW_TRIM;
+
             MediaProcessingJobEntity job = new MediaProcessingJobEntity();
             job.setId(UUID.randomUUID());
             job.setMediaAsset(asset);
-            job.setJobType(MediaJobType.PDF_PREVIEW);
+            job.setJobType(jobType);
             job.setStatus(MediaJobStatus.QUEUED);
             job.setCreatedAt(Instant.now());
             jobRepository.save(job);
+
             // Schedule async processing AFTER the transaction commits so the
             // job record is visible to the async thread's own transaction.
             UUID jobId = job.getId();
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    mediaAsyncProcessor.processPdfPreviewJob(jobId);
+                    if (jobType == MediaJobType.PDF_PREVIEW) {
+                        mediaAsyncProcessor.processPdfPreviewJob(jobId);
+                    } else {
+                        mediaAsyncProcessor.processAudioPreviewTrimJob(jobId);
+                    }
                 }
             });
         }

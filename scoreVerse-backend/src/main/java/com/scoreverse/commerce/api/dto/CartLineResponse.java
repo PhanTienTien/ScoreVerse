@@ -5,10 +5,12 @@ import com.scoreverse.commerce.domain.CartItemEntity;
 import java.util.UUID;
 
 public record CartLineResponse(
-        UUID lineId,
+        UUID id,
         UUID variantId,
-        String sku,
-        String title,
+        String variantSku,
+        String variantTitle,
+        String productTitle,
+        String productSlug,
         int quantity,
         Long unitPrice,
         String currency,
@@ -22,6 +24,8 @@ public record CartLineResponse(
                 variant.getId(),
                 variant.getSku(),
                 variant.getTitle(),
+                variant.getProduct().getTitle(),
+                variant.getProduct().getSlug(),
                 item.getQuantity(),
                 variant.getPriceAmount(),
                 variant.getCurrency(),

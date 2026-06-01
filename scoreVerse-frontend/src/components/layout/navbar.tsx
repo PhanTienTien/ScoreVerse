@@ -15,7 +15,7 @@ export function Navbar() {
   const cart = useCartStore((s) => s.cart);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const cartCount = cart?.lines.reduce((sum, l) => sum + l.quantity, 0) ?? 0;
+  const cartCount = cart?.lines?.reduce((sum, l) => sum + l.quantity, 0) ?? 0;
 
   const handleLogout = async () => {
     await logout();

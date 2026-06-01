@@ -282,8 +282,12 @@ async function uploadFile<T>(path: string, formData: FormData): Promise<T> {
 
 export const adminApi = {
   // Products
-  listProducts: (page = 0, size = 20) =>
-    request<PageResponse<ProductSummary>>(`/api/v1/admin/products?page=${page}&size=${size}`),
+  listProducts: (page = 0, size = 20, q?: string, status?: string) => {
+    const qs = new URLSearchParams({ page: String(page), size: String(size) });
+    if (q) qs.set("q", q);
+    if (status) qs.set("status", status);
+    return request<PageResponse<ProductSummary>>(`/api/v1/admin/products?${qs}`);
+  },
 
   getProduct: (id: string) =>
     request<ProductDetail>(`/api/v1/admin/products/${id}`),

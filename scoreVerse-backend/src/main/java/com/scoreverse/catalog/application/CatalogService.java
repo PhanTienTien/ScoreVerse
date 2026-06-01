@@ -273,9 +273,10 @@ public class CatalogService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<ProductSummaryResponse> listAllProductsForAdmin(int page, int size) {
+    public PageResponse<ProductSummaryResponse> listAllProductsForAdmin(int page, int size, String q, ProductStatus status) {
         Pageable pageable = PageRequest.of(page, Math.min(size, 100));
-        Page<ProductEntity> result = productRepository.findAllByOrderByUpdatedAtDesc(pageable);
+        String queryParam = (q != null && !q.isBlank()) ? q.trim() : null;
+        Page<ProductEntity> result = productRepository.searchForAdmin(queryParam, status, pageable);
         List<ProductSummaryResponse> items = result.getContent().stream()
                 .map(this::toAdminSummary)
                 .toList();

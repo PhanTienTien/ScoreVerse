@@ -7,6 +7,7 @@ import com.scoreverse.catalog.api.dto.ProductSummaryResponse;
 import com.scoreverse.catalog.api.dto.UpdateProductRequest;
 import com.scoreverse.catalog.api.dto.VariantResponse;
 import com.scoreverse.catalog.application.CatalogService;
+import com.scoreverse.catalog.domain.ProductStatus;
 import com.scoreverse.common.web.PageResponse;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -37,9 +38,11 @@ public class AdminProductController {
     @GetMapping
     PageResponse<ProductSummaryResponse> list(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) ProductStatus status
     ) {
-        return catalogService.listAllProductsForAdmin(page, size);
+        return catalogService.listAllProductsForAdmin(page, size, q, status);
     }
 
     @GetMapping("/{id}")

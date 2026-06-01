@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Pencil, EyeOff, Eye, Trash2 } from "lucide-react";
+import { Plus, Pencil, EyeOff, Eye, Trash2, Search, X } from "lucide-react";
 import { adminApi } from "@/lib/api-client";
 import { formatPrice, formatDateTime } from "@/lib/utils";
 import { PageSpinner } from "@/components/ui/spinner";
@@ -19,10 +19,30 @@ const STATUS_CONFIG: Record<ProductStatus, { label: string; cls: string }> = {
 export default function AdminProductsPage() {
   const qc = useQueryClient();
   const [page, setPage] = useState(0);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const [appliedStatus, setAppliedStatus] = useState("");
+
+  const applyFilters = useCallback(() => {
+    setPage(0);
+    setAppliedSearch(search);
+    setAppliedStatus(statusFilter);
+  }, [search, statusFilter]);
+
+  const clearFilters = () => {
+    setSearch("");
+    setStatusFilter("");
+    setAppliedSearch("");
+    setAppliedStatus("");
+    setPage(0);
+  };
+
+  const hasFilters = appliedSearch || appliedStatus;
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin-products-list", page],
-    queryFn: () => adminApi.listProducts(page, 20),
+    queryKey: ["admin-products-list", page, appliedSearch, appliedStatus],
+    queryFn: () => adminApi.listProducts(page, 20, appliedSearch || undefined, appliedStatus || undefined),
   });
 
   const publishMut = useMutation({
@@ -46,16 +66,48 @@ export default function AdminProductsPage() {
 
   return (
     <div className="p-8">
-      <div className="flex items-start justify-between mb-6">
+      <div className="flex items-start justify-between mb-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Sản phẩm</h1>
           <p className="text-sm text-gray-500 mt-1">
-            {data?.totalElements ?? 0} sản phẩm (tất cả trạng thái)
+            {data?.totalElements ?? 0} sản phẩm{hasFilters ? " (đang lọc)" : ""}
           </p>
         </div>
         <Link href="/admin/products/new" className="btn-primary gap-2">
           <Plus className="h-4 w-4" /> Thêm mới
         </Link>
+      </div>
+
+      {/* Search & Filter bar */}
+      <div className="flex flex-wrap gap-2 mb-5">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+          <input
+            className="input pl-9 text-sm w-full"
+            placeholder="Tìm theo tiêu đề..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && applyFilters()}
+          />
+        </div>
+        <select
+          className="input text-sm w-44"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
+          <option value="">Tất cả trạng thái</option>
+          <option value="DRAFT">Nháp</option>
+          <option value="PUBLISHED">Đã xuất bản</option>
+          <option value="ARCHIVED">Lưu trữ</option>
+        </select>
+        <button onClick={applyFilters} className="btn-primary text-sm px-4">
+          Tìm kiếm
+        </button>
+        {hasFilters && (
+          <button onClick={clearFilters} className="btn-outline text-sm gap-1.5">
+            <X className="h-3.5 w-3.5" /> Xóa bộ lọc
+          </button>
+        )}
       </div>
 
       <div className="card overflow-hidden">

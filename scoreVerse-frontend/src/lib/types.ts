@@ -33,6 +33,7 @@ export interface MediaAsset {
   publicUrl: string | null;
   processingStatus: "PENDING" | "READY" | "FAILED";
   durationSeconds: number | null;
+  previewConfig: Record<string, unknown> | null;
 }
 
 export interface Variant {
@@ -46,7 +47,7 @@ export interface Variant {
   difficulty: string | null;
   musicalKey: string | null;
   sortOrder: number;
-  mediaAssets: MediaAsset[];
+  mediaAssets: MediaAsset[] | null;
 }
 
 export interface ProductSummary {

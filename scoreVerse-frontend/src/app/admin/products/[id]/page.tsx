@@ -578,7 +578,7 @@ function VariantRow({
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <span className="text-xs text-gray-400">
-            {variant.mediaAssets.length} media
+            {variant.mediaAssets?.length ?? 0} media
           </span>
           <button
             onClick={(e) => { e.stopPropagation(); setEditing((o) => !o); setExpanded(true); }}
@@ -676,11 +676,11 @@ function VariantRow({
             <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
               Media Assets
             </h4>
-            {variant.mediaAssets.length === 0 ? (
+            {(variant.mediaAssets?.length ?? 0) === 0 ? (
               <p className="text-sm text-gray-400">Chưa có file media nào.</p>
             ) : (
               <div className="space-y-1.5">
-                {variant.mediaAssets.map((asset) => (
+                {variant.mediaAssets!.map((asset) => (
                   <MediaAssetRow key={asset.id} asset={asset} />
                 ))}
               </div>

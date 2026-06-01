@@ -160,7 +160,7 @@ public class CatalogService {
         variantRepository.save(variant);
         product.setUpdatedAt(Instant.now());
         productRepository.save(product);
-        return VariantResponse.from(variant, List.of());
+        return VariantResponse.from(variant, List.of(), true);
     }
 
     @Transactional
@@ -190,7 +190,7 @@ public class CatalogService {
         variantRepository.save(variant);
         variant.getProduct().setUpdatedAt(Instant.now());
         productRepository.save(variant.getProduct());
-        return VariantResponse.from(variant, loadAssetsForVariant(variant));
+        return VariantResponse.from(variant, loadAssetsForVariant(variant), true);
     }
 
     @Transactional
@@ -248,7 +248,7 @@ public class CatalogService {
         ProductVariantEntity variant = variantRepository.findBySku(sku)
                 .filter(v -> v.getProduct().getId().equals(product.getId()))
                 .orElseThrow(() -> notFound("Variant not found"));
-        return VariantResponse.from(variant, loadAssetsForVariant(variant));
+        return VariantResponse.from(variant, loadAssetsForVariant(variant), false);
     }
 
     @Transactional(readOnly = true)
@@ -258,13 +258,13 @@ public class CatalogService {
 
     private ProductDetailResponse toAdminDetail(ProductEntity product) {
         List<String> tags = loadTagNames(product.getId());
-        List<VariantResponse> variants = loadVariants(product.getId());
+        List<VariantResponse> variants = loadVariants(product.getId(), true);
         return ProductDetailResponse.from(product, tags, variants, true);
     }
 
     private ProductDetailResponse toPublicDetail(ProductEntity product) {
         List<String> tags = loadTagNames(product.getId());
-        List<VariantResponse> variants = loadVariants(product.getId());
+        List<VariantResponse> variants = loadVariants(product.getId(), false);
         return ProductDetailResponse.from(product, tags, variants, false);
     }
 
@@ -287,9 +287,9 @@ public class CatalogService {
         );
     }
 
-    private List<VariantResponse> loadVariants(UUID productId) {
+    private List<VariantResponse> loadVariants(UUID productId, boolean isAdmin) {
         return variantRepository.findByProductIdOrderBySortOrderAsc(productId).stream()
-                .map(v -> VariantResponse.from(v, loadAssetsForVariant(v)))
+                .map(v -> VariantResponse.from(v, loadAssetsForVariant(v), isAdmin))
                 .toList();
     }
 

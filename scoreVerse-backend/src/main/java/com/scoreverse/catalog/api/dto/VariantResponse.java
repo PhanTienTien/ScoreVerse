@@ -18,14 +18,17 @@ public record VariantResponse(
         String difficulty,
         String musicalKey,
         int sortOrder,
-        List<MediaAssetResponse> previewMedia
+        List<MediaAssetResponse> mediaAssets
 ) {
-    public static VariantResponse from(ProductVariantEntity variant, List<MediaAssetEntity> assets) {
-        List<MediaAssetResponse> previews = assets.stream()
-                .filter(a -> a.getProcessingStatus() == ProcessingStatus.READY)
-                .filter(a -> isPublicPreviewType(a.getMediaType()))
-                .map(MediaAssetResponse::from)
-                .toList();
+    // isAdmin=true → all assets; isAdmin=false → only public preview types that are READY
+    public static VariantResponse from(ProductVariantEntity variant, List<MediaAssetEntity> assets, boolean isAdmin) {
+        List<MediaAssetResponse> media = isAdmin
+                ? assets.stream().map(MediaAssetResponse::from).toList()
+                : assets.stream()
+                        .filter(a -> a.getProcessingStatus() == ProcessingStatus.READY)
+                        .filter(a -> isPublicPreviewType(a.getMediaType()))
+                        .map(MediaAssetResponse::from)
+                        .toList();
         return new VariantResponse(
                 variant.getId(),
                 variant.getSku(),
@@ -37,7 +40,7 @@ public record VariantResponse(
                 variant.getDifficulty(),
                 variant.getMusicalKey(),
                 variant.getSortOrder(),
-                previews
+                media
         );
     }
 

@@ -1,2 +1,5 @@
 # Project exclude paths
 /scoreVerse-backend/target/
+
+# Next.js build output & cache (không commit)
+/scoreVerse-frontend/.next/

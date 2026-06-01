@@ -142,9 +142,14 @@ export interface OrderItem {
   variantSku: string;
   variantTitle: string;
   productTitle: string;
+  productSlug: string;
+  instrument: string | null;
+  genre: string | null;
+  difficulty: string | null;
   lineType: "VARIANT" | "BUNDLE_CHILD";
   quantity: number;
   unitPrice: number;
+  lineTotal: number;
 }
 
 export interface OrderDetail extends OrderSummary {

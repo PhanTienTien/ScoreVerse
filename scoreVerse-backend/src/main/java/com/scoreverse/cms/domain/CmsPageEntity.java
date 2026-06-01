@@ -45,7 +45,7 @@ public class CmsPageEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected CmsPageEntity() {
+    public CmsPageEntity() {
     }
 
     public UUID getId() {

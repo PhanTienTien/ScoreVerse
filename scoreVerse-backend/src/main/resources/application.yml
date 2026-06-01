@@ -6,9 +6,9 @@ spring:
       max-file-size: 100MB
       max-request-size: 100MB
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:scoreverse}
-    username: ${DB_USER:scoreverse}
-    password: ${DB_PASSWORD:scoreverse}
+    url: jdbc:postgresql://localhost:5432/score_verse
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:Tien260704}
   jpa:
     open-in-view: false
     hibernate:

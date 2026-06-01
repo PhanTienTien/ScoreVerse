@@ -3,9 +3,11 @@ package com.scoreverse.catalog.api;
 import com.scoreverse.catalog.api.dto.CreateProductRequest;
 import com.scoreverse.catalog.api.dto.CreateVariantRequest;
 import com.scoreverse.catalog.api.dto.ProductDetailResponse;
+import com.scoreverse.catalog.api.dto.ProductSummaryResponse;
 import com.scoreverse.catalog.api.dto.UpdateProductRequest;
 import com.scoreverse.catalog.api.dto.VariantResponse;
 import com.scoreverse.catalog.application.CatalogService;
+import com.scoreverse.common.web.PageResponse;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -28,6 +31,14 @@ public class AdminProductController {
 
     public AdminProductController(CatalogService catalogService) {
         this.catalogService = catalogService;
+    }
+
+    @GetMapping
+    PageResponse<ProductSummaryResponse> list(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        return catalogService.listAllProductsForAdmin(page, size);
     }
 
     @GetMapping("/{id}")

@@ -60,6 +60,10 @@ export interface ProductSummary {
   tags: string[];
   minPriceAmount: number | null;
   currency: string | null;
+  // Admin-only (null in public API)
+  status: ProductStatus | null;
+  visibility: "PUBLIC" | "HIDDEN" | null;
+  updatedAt: string | null;
 }
 
 export interface ProductDetail extends ProductSummary {

@@ -279,6 +279,9 @@ async function uploadFile<T>(path: string, formData: FormData): Promise<T> {
 
 export const adminApi = {
   // Products
+  listProducts: (page = 0, size = 20) =>
+    request<PageResponse<ProductSummary>>(`/api/v1/admin/products?page=${page}&size=${size}`),
+
   getProduct: (id: string) =>
     request<ProductDetail>(`/api/v1/admin/products/${id}`),
 

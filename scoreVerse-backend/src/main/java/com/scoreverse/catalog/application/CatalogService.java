@@ -268,6 +268,16 @@ public class CatalogService {
         return ProductDetailResponse.from(product, tags, variants, false);
     }
 
+    @Transactional(readOnly = true)
+    public PageResponse<ProductSummaryResponse> listAllProductsForAdmin(int page, int size) {
+        Pageable pageable = PageRequest.of(page, Math.min(size, 100));
+        Page<ProductEntity> result = productRepository.findAllByOrderByUpdatedAtDesc(pageable);
+        List<ProductSummaryResponse> items = result.getContent().stream()
+                .map(this::toAdminSummary)
+                .toList();
+        return new PageResponse<>(items, result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages());
+    }
+
     private ProductSummaryResponse toSummary(ProductEntity product) {
         List<ProductVariantEntity> variants = variantRepository.findByProductIdOrderBySortOrderAsc(product.getId());
         Long minPrice = variants.stream()
@@ -283,7 +293,30 @@ public class CatalogService {
                 product.isPreviewEnabled(),
                 loadTagNames(product.getId()),
                 minPrice,
-                variants.isEmpty() ? null : "VND"
+                variants.isEmpty() ? null : "VND",
+                null, null, null
+        );
+    }
+
+    private ProductSummaryResponse toAdminSummary(ProductEntity product) {
+        List<ProductVariantEntity> variants = variantRepository.findByProductIdOrderBySortOrderAsc(product.getId());
+        Long minPrice = variants.stream()
+                .map(ProductVariantEntity::getPriceAmount)
+                .min(Comparator.naturalOrder())
+                .orElse(null);
+        return new ProductSummaryResponse(
+                product.getId(),
+                product.getSlug(),
+                product.getTitle(),
+                product.getDescription(),
+                product.getProductType(),
+                product.isPreviewEnabled(),
+                loadTagNames(product.getId()),
+                minPrice,
+                variants.isEmpty() ? null : "VND",
+                product.getStatus(),
+                product.getVisibility(),
+                product.getUpdatedAt()
         );
     }
 

@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Music, ShoppingCart, Heart, LogOut, User, Menu, X, Crown } from "lucide-react";
-import { useState } from "react";
+import { Music, ShoppingCart, Heart, LogOut, User, Menu, X, Crown, ChevronDown } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
 import { useAuthStore } from "@/store/auth";
 import { useCartStore } from "@/store/cart";
 import { cn } from "@/lib/utils";
@@ -13,11 +13,32 @@ export function Navbar() {
   const router = useRouter();
   const { user, isAuthenticated, logout } = useAuthStore();
   const cart = useCartStore((s) => s.cart);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileOpen, setMobileOpen]   = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
 
   const cartCount = cart?.lines?.reduce((sum, l) => sum + l.quantity, 0) ?? 0;
 
+  // Close profile dropdown when clicking outside
+  useEffect(() => {
+    if (!profileOpen) return;
+    const handler = (e: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setProfileOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [profileOpen]);
+
+  // Close profile dropdown on route change
+  useEffect(() => {
+    setProfileOpen(false);
+    setMobileOpen(false);
+  }, [pathname]);
+
   const handleLogout = async () => {
+    setProfileOpen(false);
     await logout();
     router.push("/");
   };
@@ -31,6 +52,7 @@ export function Navbar() {
     <header className="sticky top-0 z-50 border-b border-gray-200 bg-white/95 backdrop-blur-sm">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
+
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 font-bold text-brand-700">
             <Music className="h-6 w-6" />
@@ -77,27 +99,80 @@ export function Navbar() {
                     </span>
                   )}
                 </Link>
-                <div className="relative group">
-                  <button className="flex items-center gap-2 rounded-full border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:border-brand-300 hover:text-brand-700">
+
+                {/* Profile dropdown — click-controlled */}
+                <div ref={profileRef} className="relative">
+                  <button
+                    onClick={() => setProfileOpen((o) => !o)}
+                    className={cn(
+                      "flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
+                      profileOpen
+                        ? "border-brand-400 text-brand-700 bg-brand-50"
+                        : "border-gray-200 text-gray-700 hover:border-brand-300 hover:text-brand-700"
+                    )}
+                  >
                     <User className="h-4 w-4" />
                     <span className="max-w-[120px] truncate">{user?.email.split("@")[0]}</span>
+                    <ChevronDown
+                      className={cn(
+                        "h-3.5 w-3.5 transition-transform duration-200",
+                        profileOpen && "rotate-180"
+                      )}
+                    />
                   </button>
-                  <div className="absolute right-0 top-full mt-1 hidden w-48 rounded-xl border border-gray-200 bg-white py-1 shadow-lg group-hover:block">
-                    <Link href="/account/orders" className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+
+                  {/* Dropdown panel */}
+                  <div
+                    className={cn(
+                      "absolute right-0 top-full mt-2 w-52 rounded-xl border border-gray-200 bg-white py-1.5 shadow-lg",
+                      "transition-all duration-150 origin-top-right",
+                      profileOpen
+                        ? "opacity-100 scale-100 pointer-events-auto"
+                        : "opacity-0 scale-95 pointer-events-none"
+                    )}
+                  >
+                    <div className="px-4 py-2 border-b border-gray-100 mb-1">
+                      <p className="text-xs text-gray-400">Đăng nhập với</p>
+                      <p className="text-sm font-medium text-gray-700 truncate">{user?.email}</p>
+                    </div>
+
+                    <Link
+                      href="/account/orders"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                    >
                       Lịch sử đơn hàng
                     </Link>
-                    <Link href="/account/library" className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                    <Link
+                      href="/account/library"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                    >
                       Thư viện của tôi
                     </Link>
+                    <Link
+                      href="/wishlist"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                    >
+                      Yêu thích
+                    </Link>
+
                     {user?.role === "ADMIN" && (
-                      <Link href="/admin" className="flex items-center gap-2 px-4 py-2 text-sm text-brand-700 hover:bg-brand-50">
+                      <Link
+                        href="/admin"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex items-center gap-2 px-4 py-2 text-sm text-brand-700 hover:bg-brand-50 transition-colors"
+                      >
                         Quản trị
                       </Link>
                     )}
-                    <hr className="my-1" />
+
+                    <hr className="my-1 border-gray-100" />
+
                     <button
                       onClick={handleLogout}
-                      className="flex w-full items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                      className="flex w-full items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
                     >
                       <LogOut className="h-4 w-4" />
                       Đăng xuất
@@ -127,8 +202,13 @@ export function Navbar() {
         </div>
 
         {/* Mobile menu */}
-        {mobileOpen && (
-          <div className="md:hidden border-t border-gray-100 py-3 space-y-1">
+        <div
+          className={cn(
+            "md:hidden overflow-hidden transition-all duration-200",
+            mobileOpen ? "max-h-96 border-t border-gray-100" : "max-h-0"
+          )}
+        >
+          <div className="py-3 space-y-1">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
@@ -150,6 +230,14 @@ export function Navbar() {
                 <Link href="/account/orders" onClick={() => setMobileOpen(false)} className="block px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg">
                   Đơn hàng
                 </Link>
+                <Link href="/account/library" onClick={() => setMobileOpen(false)} className="block px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg">
+                  Thư viện
+                </Link>
+                {user?.role === "ADMIN" && (
+                  <Link href="/admin" onClick={() => setMobileOpen(false)} className="block px-3 py-2 text-sm text-brand-700 hover:bg-brand-50 rounded-lg">
+                    Quản trị
+                  </Link>
+                )}
                 <button onClick={handleLogout} className="block w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg">
                   Đăng xuất
                 </button>
@@ -165,7 +253,7 @@ export function Navbar() {
               </div>
             )}
           </div>
-        )}
+        </div>
       </div>
     </header>
   );

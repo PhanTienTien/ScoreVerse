@@ -14,4 +14,6 @@ public interface ObjectStorage {
     long size(String storageKey);
 
     InputStream open(String storageKey);
+
+    void delete(String storageKey);
 }

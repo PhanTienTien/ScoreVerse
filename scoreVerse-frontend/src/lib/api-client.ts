@@ -324,6 +324,9 @@ export const adminApi = {
     return uploadFile<MediaAsset>(`/api/v1/admin/variants/${variantId}/media/upload`, fd);
   },
 
+  deleteMedia: (assetId: string) =>
+    request<void>(`/api/v1/admin/media/${assetId}`, { method: "DELETE" }),
+
   // Orders
   refundOrder: (id: string) =>
     request<OrderDetail>(`/api/v1/admin/orders/${id}/refund`, { method: "POST" }),

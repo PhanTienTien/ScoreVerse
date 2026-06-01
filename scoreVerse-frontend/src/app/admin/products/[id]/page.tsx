@@ -485,7 +485,7 @@ function VariantCard({ variant, onUpdated }: { variant: Variant; onUpdated: () =
           ) : (
             <div className="space-y-1.5">
               {assets.map((asset) => (
-                <MediaAssetRow key={asset.id} asset={asset} />
+                <MediaAssetRow key={asset.id} asset={asset} onDone={onUpdated} />
               ))}
             </div>
           )}
@@ -568,10 +568,15 @@ function UploadBtn({
 
 // ── MediaAssetRow ─────────────────────────────────────────────────────────────
 
-function MediaAssetRow({ asset }: { asset: MediaAsset }) {
+function MediaAssetRow({ asset, onDone }: { asset: MediaAsset; onDone: () => void }) {
   const label = MEDIA_TYPE_LABELS[asset.mediaType] ?? asset.mediaType;
   const isPending = asset.processingStatus === "PENDING";
   const isFailed = asset.processingStatus === "FAILED";
+
+  const deleteMut = useMutation({
+    mutationFn: () => adminApi.deleteMedia(asset.id),
+    onSuccess: onDone,
+  });
 
   return (
     <div className="flex items-center gap-3 rounded-lg bg-white border border-gray-100 px-3 py-2 text-sm">
@@ -588,6 +593,16 @@ function MediaAssetRow({ asset }: { asset: MediaAsset }) {
           className="text-xs text-brand-700 hover:underline shrink-0">
           Xem
         </a>
+      )}
+      {isPending && (
+        <button
+          onClick={() => deleteMut.mutate()}
+          disabled={deleteMut.isPending}
+          title="Hủy xử lý"
+          className="p-0.5 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors disabled:opacity-50 shrink-0"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
       )}
     </div>
   );

@@ -58,4 +58,13 @@ public class LocalFileObjectStorage implements ObjectStorage {
             throw new IllegalStateException("Failed to open object: " + storageKey, e);
         }
     }
+
+    @Override
+    public void delete(String storageKey) {
+        try {
+            Files.deleteIfExists(resolvePath(storageKey));
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to delete object: " + storageKey, e);
+        }
+    }
 }

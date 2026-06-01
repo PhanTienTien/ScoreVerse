@@ -137,6 +137,23 @@ public class MediaService {
         return MediaAssetResponse.from(asset);
     }
 
+    @Transactional
+    public void deleteMediaAsset(UUID assetId) {
+        MediaAssetEntity asset = mediaAssetRepository.findById(assetId)
+                .orElseThrow(() -> notFound("Media asset not found"));
+
+        // Remove processing jobs first to satisfy FK constraint
+        jobRepository.deleteByMediaAssetId(assetId);
+
+        // Best-effort storage cleanup — don't fail if file is already gone
+        try {
+            objectStorage.delete(asset.getStorageKey());
+        } catch (Exception ignored) {
+        }
+
+        mediaAssetRepository.delete(asset);
+    }
+
     @Transactional(readOnly = true)
     public ResponseEntity<?> servePreview(UUID assetId, String rangeHeader) {
         MediaAssetEntity asset = requireAsset(assetId);

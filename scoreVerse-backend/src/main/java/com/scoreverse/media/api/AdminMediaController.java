@@ -6,6 +6,7 @@ import com.scoreverse.media.application.MediaService;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,5 +37,11 @@ public class AdminMediaController {
             @RequestParam("file") MultipartFile file
     ) {
         return mediaService.uploadVariantMedia(variantId, mediaType, file);
+    }
+
+    @DeleteMapping("/media/{assetId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteMediaAsset(@PathVariable UUID assetId) {
+        mediaService.deleteMediaAsset(assetId);
     }
 }

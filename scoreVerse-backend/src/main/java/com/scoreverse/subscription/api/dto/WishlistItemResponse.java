@@ -9,16 +9,19 @@ public record WishlistItemResponse(
         String variantSku,
         String variantTitle,
         String productTitle,
+        String productSlug,
         long priceAmount,
         Instant addedAt
 ) {
     public static WishlistItemResponse from(WishlistItemEntity item) {
         var variant = item.getVariant();
+        var product = variant.getProduct();
         return new WishlistItemResponse(
                 variant.getId(),
                 variant.getSku(),
                 variant.getTitle(),
-                variant.getProduct().getTitle(),
+                product.getTitle(),
+                product.getSlug(),
                 variant.getPriceAmount(),
                 item.getCreatedAt()
         );

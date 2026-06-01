@@ -20,6 +20,7 @@ public record ProductSummaryResponse(
         Long minPriceAmount,
         String currency,
         String thumbnailUrl,
+        UUID firstVariantId,
         // Admin-only fields (null in public API)
         ProductStatus status,
         ProductVisibility visibility,

@@ -296,45 +296,27 @@ public class CatalogService {
 
     private ProductSummaryResponse toSummary(ProductEntity product) {
         List<ProductVariantEntity> variants = variantRepository.findByProductIdOrderBySortOrderAsc(product.getId());
-        Long minPrice = variants.stream()
-                .map(ProductVariantEntity::getPriceAmount)
-                .min(Comparator.naturalOrder())
-                .orElse(null);
+        Long minPrice = variants.stream().map(ProductVariantEntity::getPriceAmount).min(Comparator.naturalOrder()).orElse(null);
+        UUID firstVariantId = variants.isEmpty() ? null : variants.get(0).getId();
         return new ProductSummaryResponse(
-                product.getId(),
-                product.getSlug(),
-                product.getTitle(),
-                product.getDescription(),
-                product.getProductType(),
-                product.isPreviewEnabled(),
-                loadTagNames(product.getId()),
-                minPrice,
-                variants.isEmpty() ? null : "VND",
-                resolveThumbnailUrl(product.getId()),
+                product.getId(), product.getSlug(), product.getTitle(), product.getDescription(),
+                product.getProductType(), product.isPreviewEnabled(), loadTagNames(product.getId()),
+                minPrice, variants.isEmpty() ? null : "VND",
+                resolveThumbnailUrl(product.getId()), firstVariantId,
                 null, null, null
         );
     }
 
     private ProductSummaryResponse toAdminSummary(ProductEntity product) {
         List<ProductVariantEntity> variants = variantRepository.findByProductIdOrderBySortOrderAsc(product.getId());
-        Long minPrice = variants.stream()
-                .map(ProductVariantEntity::getPriceAmount)
-                .min(Comparator.naturalOrder())
-                .orElse(null);
+        Long minPrice = variants.stream().map(ProductVariantEntity::getPriceAmount).min(Comparator.naturalOrder()).orElse(null);
+        UUID firstVariantId = variants.isEmpty() ? null : variants.get(0).getId();
         return new ProductSummaryResponse(
-                product.getId(),
-                product.getSlug(),
-                product.getTitle(),
-                product.getDescription(),
-                product.getProductType(),
-                product.isPreviewEnabled(),
-                loadTagNames(product.getId()),
-                minPrice,
-                variants.isEmpty() ? null : "VND",
-                resolveThumbnailUrl(product.getId()),
-                product.getStatus(),
-                product.getVisibility(),
-                product.getUpdatedAt()
+                product.getId(), product.getSlug(), product.getTitle(), product.getDescription(),
+                product.getProductType(), product.isPreviewEnabled(), loadTagNames(product.getId()),
+                minPrice, variants.isEmpty() ? null : "VND",
+                resolveThumbnailUrl(product.getId()), firstVariantId,
+                product.getStatus(), product.getVisibility(), product.getUpdatedAt()
         );
     }
 

@@ -54,7 +54,12 @@ export default function WishlistPage() {
           {items.map((item) => (
             <div key={item.variantId} className="card p-4 flex items-center gap-4">
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-gray-900 truncate">{item.productTitle}</p>
+                <Link
+                  href={`/products/${item.productSlug}`}
+                  className="font-medium text-gray-900 hover:text-brand-700 truncate block"
+                >
+                  {item.productTitle}
+                </Link>
                 <p className="text-sm text-gray-500 truncate">{item.variantTitle}</p>
                 <div className="flex items-center gap-3 mt-1">
                   <span className="text-sm font-bold text-brand-700">{formatPrice(item.priceAmount)}</span>

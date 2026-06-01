@@ -33,14 +33,14 @@ export function ProductCard({ product }: ProductCardProps) {
 
   const handleWishlist = async (e: React.MouseEvent) => {
     e.preventDefault();
-    if (!isAuthenticated || wishLoading) return;
+    if (!isAuthenticated || wishLoading || !product.firstVariantId) return;
     setWishLoading(true);
     try {
       if (wishlisted) {
-        await wishlistApi.remove(product.id);
+        await wishlistApi.remove(product.firstVariantId);
         setWishlisted(false);
       } else {
-        // Find first variant id - not available on summary, just add to wishlist by product for now
+        await wishlistApi.add(product.firstVariantId);
         setWishlisted(true);
       }
     } catch (err) {

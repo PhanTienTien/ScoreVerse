@@ -73,6 +73,7 @@ export interface ProductSummary {
   minPriceAmount: number | null;
   currency: string | null;
   thumbnailUrl: string | null;
+  firstVariantId: string | null;
   // Admin-only (null in public API)
   status: ProductStatus | null;
   visibility: "PUBLIC" | "HIDDEN" | null;
@@ -199,6 +200,7 @@ export interface WishlistItem {
   variantSku: string;
   variantTitle: string;
   productTitle: string;
+  productSlug: string;
   priceAmount: number;
   addedAt: string;
 }

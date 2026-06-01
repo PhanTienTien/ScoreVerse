@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Lock } from "lucide-react";
 import { mediaUrl } from "@/lib/api-client";
-import { cn } from "@/lib/utils";
 import type { MediaAsset } from "@/lib/types";
 
 interface PdfPreviewViewerProps {
@@ -17,7 +16,7 @@ export function PdfPreviewViewer({ pages }: PdfPreviewViewerProps) {
   if (pages.length === 0) return null;
 
   const page = pages[currentPage];
-  const isBlurred = currentPage > 0;
+  const isLocked = currentPage > 0;
 
   return (
     <div className="flex flex-col gap-3">
@@ -36,25 +35,32 @@ export function PdfPreviewViewer({ pages }: PdfPreviewViewerProps) {
       </div>
 
       {/* Page image */}
-      <div className="relative overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
+      <div className="overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
         {(page.publicUrl || page.id) && (
-          <div className="relative" style={{ width: `${zoom}%`, margin: "0 auto" }}>
-            <img
-              src={page.publicUrl ?? mediaUrl.preview(page.id)}
-              alt={`Trang ${currentPage + 1}`}
-              className={cn(
-                "w-full h-auto",
-                isBlurred && "blur-sm brightness-90"
-              )}
-            />
-            {isBlurred && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
-                <div className="bg-black/50 rounded-2xl px-5 py-4 flex flex-col items-center gap-2 backdrop-blur-sm">
-                  <Lock className="h-7 w-7 text-white" />
-                  <p className="text-sm font-semibold text-white">Mua để xem đầy đủ</p>
-                  <p className="text-xs text-white/70">Trang {currentPage + 1} trở đi cần mua bản nhạc</p>
+          <div style={{ width: `${zoom}%`, margin: "0 auto" }}>
+            {!isLocked ? (
+              /* Trang 1: hiển thị toàn bộ, sắc nét */
+              <img
+                src={page.publicUrl ?? mediaUrl.preview(page.id)}
+                alt="Trang 1"
+                className="w-full h-auto block"
+              />
+            ) : (
+              /* Trang 2+: clip chỉ hiện 2/5 trên, không overlay lên vùng hiển thị
+                 A4 ratio ≈ 1.414 → 0.40 × 1.414 × 100% ≈ 56.6% */
+              <>
+                <div className="relative overflow-hidden" style={{ paddingBottom: "56.6%" }}>
+                  <img
+                    src={page.publicUrl ?? mediaUrl.preview(page.id)}
+                    alt={`Trang ${currentPage + 1}`}
+                    className="absolute inset-x-0 top-0 w-full h-auto"
+                  />
                 </div>
-              </div>
+                <div className="flex items-center justify-center gap-1.5 py-2 border-t border-gray-200 bg-gray-50 text-gray-500">
+                  <Lock className="h-3.5 w-3.5" />
+                  <span className="text-xs font-medium">Mua để xem đầy đủ</span>
+                </div>
+              </>
             )}
           </div>
         )}

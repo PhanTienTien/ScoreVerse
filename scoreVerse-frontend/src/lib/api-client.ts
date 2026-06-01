@@ -225,7 +225,15 @@ export const commerceApi = {
 export const subscriptionApi = {
   listPlans: () => request<SubscriptionPlan[]>("/api/v1/subscription/plans"),
 
-  mySubscription: () => request<SubscriptionStatus_>("/api/v1/subscription/me"),
+  mySubscription: async (): Promise<SubscriptionStatus_ | null> => {
+    try {
+      return (await request<SubscriptionStatus_>("/api/v1/subscription/me")) ?? null;
+    } catch (err) {
+      // 404 = user has no subscription — not an error condition
+      if (err instanceof ApiClientError && err.status === 404) return null;
+      throw err;
+    }
+  },
 
   checkout: (planCode: string) =>
     request<SubscriptionCheckoutResponse>("/api/v1/subscription/checkout", {

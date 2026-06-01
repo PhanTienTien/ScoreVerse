@@ -7,7 +7,10 @@
       "PowerShell(Get-ChildItem -Path \"D:\\\\Java\\\\MyProject\\\\ScoreVerse\\\\scoreVerse-frontend\" -Recurse -File | Select-Object -ExpandProperty FullName | Where-Object {$_ -match '\\\\.\\(json|ts|tsx|js|jsx|vue|yml|yaml|html\\)$'} | Sort-Object)",
       "PowerShell(\\(Get-ChildItem -Path \"D:\\\\Java\\\\MyProject\\\\ScoreVerse\\\\scoreVerse-frontend\" -Hidden\\).FullName | ForEach-Object { \"Hidden: $_\" }; \\(Get-ChildItem -Path \"D:\\\\Java\\\\MyProject\\\\ScoreVerse\\\\scoreVerse-frontend\"\\).FullName | ForEach-Object { \"Item: $_\" })",
       "PowerShell($path = \"D:\\\\Java\\\\MyProject\\\\ScoreVerse\\\\scoreVerse-frontend\"; if \\(\\(Test-Path $path\\) -and \\(\\(Get-ChildItem $path -Force | Measure-Object\\).Count -eq 0\\)\\) { \"Empty\" } else { Get-ChildItem $path -Force })",
-      "Bash(Get-ChildItem *)"
+      "Bash(Get-ChildItem *)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(git push *)"
     ]
   }
 }

@@ -3,3 +3,6 @@
 
 # Next.js build output & cache (không commit)
 /scoreVerse-frontend/.next/
+
+# Node dependencies (không commit)
+/scoreVerse-frontend/node_modules/

@@ -355,9 +355,15 @@ export const adminApi = {
     request<OrderDetail>(`/api/v1/admin/orders/${id}/refund`, { method: "POST" }),
 
   // Users
-  listUsers: (page = 0, size = 20, q?: string) => {
+  listUsers: (page = 0, size = 20, params?: {
+    q?: string; role?: string; planCode?: string; from?: string; to?: string;
+  }) => {
     const qs = new URLSearchParams({ page: String(page), size: String(size) });
-    if (q) qs.set("q", q);
+    if (params?.q) qs.set("q", params.q);
+    if (params?.role) qs.set("role", params.role);
+    if (params?.planCode) qs.set("planCode", params.planCode);
+    if (params?.from) qs.set("from", params.from);
+    if (params?.to) qs.set("to", params.to);
     return request<PageResponse<AdminUserSummary>>(`/api/v1/admin/users?${qs}`);
   },
 

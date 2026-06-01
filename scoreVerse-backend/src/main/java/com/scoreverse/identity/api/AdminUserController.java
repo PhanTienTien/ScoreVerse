@@ -11,19 +11,27 @@ import com.scoreverse.identity.domain.UserStatus;
 import com.scoreverse.identity.infrastructure.UserRepository;
 import com.scoreverse.identity.security.SecurityContextHelper;
 import com.scoreverse.subscription.domain.SubscriptionEntity;
+import com.scoreverse.subscription.domain.SubscriptionStatus;
 import com.scoreverse.subscription.infrastructure.SubscriptionRepository;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -43,6 +51,9 @@ import org.springframework.web.bind.annotation.RestController;
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminUserController {
 
+    private static final List<SubscriptionStatus> ACTIVE_STATUSES =
+            List.of(SubscriptionStatus.ACTIVE, SubscriptionStatus.CANCELLED);
+
     private final UserRepository userRepository;
     private final SubscriptionRepository subscriptionRepository;
     private final SecurityContextHelper securityContextHelper;
@@ -60,18 +71,21 @@ public class AdminUserController {
         this.passwordEncoder = passwordEncoder;
     }
 
-    // ── List ──────────────────────────────────────────────────────────────────
+    // ── List with filters ─────────────────────────────────────────────────────
 
     @GetMapping
     PageResponse<AdminUserSummary> listUsers(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(required = false) String q
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) UserRole role,
+            @RequestParam(required = false) String planCode,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
     ) {
-        var pageable = PageRequest.of(page, Math.min(size, 100));
-        Page<UserEntity> result = (q != null && !q.isBlank())
-                ? userRepository.findByEmailContainingIgnoreCaseOrderByCreatedAtDesc(q.trim(), pageable)
-                : userRepository.findAllByOrderByCreatedAtDesc(pageable);
+        Specification<UserEntity> spec = buildSpec(q, role, planCode, from, to);
+        var pageable = PageRequest.of(page, Math.min(size, 100), Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<UserEntity> result = userRepository.findAll(spec, pageable);
 
         List<UserProfileResponse> profiles = result.getContent().stream()
                 .map(UserProfileResponse::from).toList();
@@ -91,6 +105,63 @@ public class AdminUserController {
 
         return new PageResponse<>(items, result.getNumber(), result.getSize(),
                 result.getTotalElements(), result.getTotalPages());
+    }
+
+    private Specification<UserEntity> buildSpec(
+            String q, UserRole role, String planCode, LocalDate from, LocalDate to
+    ) {
+        Specification<UserEntity> spec = Specification.where(null);
+
+        if (q != null && !q.isBlank()) {
+            String pattern = "%" + q.trim().toLowerCase() + "%";
+            spec = spec.and((root, query, cb) ->
+                    cb.like(cb.lower(root.get("email")), pattern));
+        }
+
+        if (role != null) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("role"), role));
+        }
+
+        if (from != null) {
+            Instant fromInstant = from.atStartOfDay(ZoneOffset.UTC).toInstant();
+            spec = spec.and((root, query, cb) ->
+                    cb.greaterThanOrEqualTo(root.get("createdAt"), fromInstant));
+        }
+
+        if (to != null) {
+            Instant toInstant = to.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+            spec = spec.and((root, query, cb) ->
+                    cb.lessThan(root.get("createdAt"), toInstant));
+        }
+
+        if ("NONE".equals(planCode)) {
+            // Users with NO active subscription
+            spec = spec.and((root, query, cb) -> {
+                Subquery<UUID> sub = query.subquery(UUID.class);
+                Root<SubscriptionEntity> subRoot = sub.from(SubscriptionEntity.class);
+                sub.select(subRoot.get("user").get("id"))
+                        .where(cb.and(
+                                subRoot.get("status").in(ACTIVE_STATUSES),
+                                cb.greaterThan(subRoot.get("currentPeriodEnd"), Instant.now())
+                        ));
+                return cb.not(root.get("id").in(sub));
+            });
+        } else if (planCode != null && !planCode.isBlank()) {
+            // Users with active subscription of a specific plan code
+            spec = spec.and((root, query, cb) -> {
+                Subquery<UUID> sub = query.subquery(UUID.class);
+                Root<SubscriptionEntity> subRoot = sub.from(SubscriptionEntity.class);
+                sub.select(subRoot.get("user").get("id"))
+                        .where(cb.and(
+                                cb.equal(subRoot.get("plan").get("code"), planCode),
+                                subRoot.get("status").in(ACTIVE_STATUSES),
+                                cb.greaterThan(subRoot.get("currentPeriodEnd"), Instant.now())
+                        ));
+                return root.get("id").in(sub);
+            });
+        }
+
+        return spec;
     }
 
     // ── Create ────────────────────────────────────────────────────────────────
@@ -167,7 +238,7 @@ public class AdminUserController {
         userRepository.delete(user);
     }
 
-    // ── Legacy single-field patches (kept for backward compat) ────────────────
+    // ── Legacy single-field patches ───────────────────────────────────────────
 
     @PatchMapping("/{id}/status")
     UserProfileResponse updateStatus(@PathVariable UUID id, @Valid @RequestBody UpdateStatusRequest body) {

@@ -4,9 +4,10 @@ import { useState, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ShieldCheck, ShieldOff, Pencil, Trash2, Plus,
-  Search, X, Crown, ChevronLeft, ChevronRight, Eye, EyeOff,
+  Search, X, Crown, ChevronLeft, ChevronRight,
+  Eye, EyeOff, SlidersHorizontal,
 } from "lucide-react";
-import { adminApi } from "@/lib/api-client";
+import { adminApi, subscriptionApi } from "@/lib/api-client";
 import { formatDateTime, formatDate } from "@/lib/utils";
 import { PageSpinner, Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
@@ -19,24 +20,48 @@ const SUB_STATUS_LABEL: Record<string, string> = {
   PENDING_PAYMENT: "Chờ thanh toán",
 };
 
+interface Filters { q: string; role: string; planCode: string; from: string; to: string; }
+const EMPTY_FILTERS: Filters = { q: "", role: "", planCode: "", from: "", to: "" };
+
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function AdminUsersPage() {
   const qc = useQueryClient();
   const [page, setPage] = useState(0);
-  const [search, setSearch] = useState("");
-  const [appliedSearch, setAppliedSearch] = useState("");
-
-  // Modal state
+  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [applied, setApplied] = useState<Filters>(EMPTY_FILTERS);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [editUser, setEditUser] = useState<AdminUserSummary | null>(null);
 
-  const applySearch = useCallback(() => { setPage(0); setAppliedSearch(search); }, [search]);
-  const clearSearch = () => { setSearch(""); setAppliedSearch(""); setPage(0); };
+  // Load available subscription plans for the plan filter dropdown
+  const { data: plans } = useQuery({
+    queryKey: ["subscription-plans"],
+    queryFn: subscriptionApi.listPlans,
+  });
+
+  const applyFilters = useCallback(() => {
+    setPage(0);
+    setApplied({ ...filters });
+  }, [filters]);
+
+  const clearFilters = () => {
+    setFilters(EMPTY_FILTERS);
+    setApplied(EMPTY_FILTERS);
+    setPage(0);
+  };
+
+  const hasFilters = Object.values(applied).some(Boolean);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin-users", page, appliedSearch],
-    queryFn: () => adminApi.listUsers(page, 20, appliedSearch || undefined),
+    queryKey: ["admin-users", page, applied],
+    queryFn: () => adminApi.listUsers(page, 20, {
+      q: applied.q || undefined,
+      role: applied.role || undefined,
+      planCode: applied.planCode || undefined,
+      from: applied.from || undefined,
+      to: applied.to || undefined,
+    }),
   });
 
   const deleteMut = useMutation({
@@ -60,11 +85,11 @@ export default function AdminUsersPage() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Người dùng</h1>
           <p className="text-sm text-gray-500 mt-1">
-            {data?.totalElements ?? 0} tài khoản{appliedSearch && ` — "${appliedSearch}"`}
+            {data?.totalElements ?? 0} tài khoản{hasFilters ? " (đang lọc)" : ""}
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex gap-3">
+          <div className="flex gap-2">
             <div className="text-center px-3 py-1.5 rounded-xl bg-green-50 border border-green-100">
               <p className="text-base font-bold text-green-700">{data?.items.filter(u => u.hasPro).length ?? 0}</p>
               <p className="text-[11px] text-green-600">Đang dùng Pro</p>
@@ -80,25 +105,89 @@ export default function AdminUsersPage() {
         </div>
       </div>
 
-      {/* Search */}
-      <div className="flex gap-2 mb-5">
-        <div className="relative flex-1 max-w-sm">
+      {/* Search + Filter bar */}
+      <div className="flex flex-wrap gap-2 mb-4">
+        <div className="relative flex-1 min-w-[180px] max-w-xs">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
           <input
             className="input pl-9 text-sm w-full"
             placeholder="Tìm theo email..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && applySearch()}
+            value={filters.q}
+            onChange={e => setFilters(f => ({ ...f, q: e.target.value }))}
+            onKeyDown={e => e.key === "Enter" && applyFilters()}
           />
         </div>
-        <button onClick={applySearch} className="btn-primary text-sm px-4">Tìm</button>
-        {appliedSearch && (
-          <button onClick={clearSearch} className="btn-outline text-sm gap-1.5">
-            <X className="h-3.5 w-3.5" /> Xóa
+        <button
+          onClick={() => setFilterOpen(o => !o)}
+          className={cn("btn-outline gap-2 text-sm", filterOpen && "border-brand-500 text-brand-700 bg-brand-50")}
+        >
+          <SlidersHorizontal className="h-4 w-4" />
+          Bộ lọc
+          {hasFilters && (
+            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-brand-600 text-[10px] font-bold text-white">!</span>
+          )}
+        </button>
+        <button onClick={applyFilters} className="btn-primary text-sm px-4">Tìm kiếm</button>
+        {hasFilters && (
+          <button onClick={clearFilters} className="btn-outline text-sm gap-1.5">
+            <X className="h-3.5 w-3.5" /> Xóa bộ lọc
           </button>
         )}
       </div>
+
+      {/* Filter panel */}
+      {filterOpen && (
+        <div className="card p-4 mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Role */}
+          <div>
+            <label className="label text-xs">Vai trò</label>
+            <select className="input text-sm" value={filters.role}
+              onChange={e => setFilters(f => ({ ...f, role: e.target.value }))}>
+              <option value="">Tất cả vai trò</option>
+              <option value="CUSTOMER">Khách hàng</option>
+              <option value="ADMIN">Admin</option>
+            </select>
+          </div>
+
+          {/* Plan */}
+          <div>
+            <label className="label text-xs">Gói đăng ký</label>
+            <select className="input text-sm" value={filters.planCode}
+              onChange={e => setFilters(f => ({ ...f, planCode: e.target.value }))}>
+              <option value="">Tất cả</option>
+              <option value="NONE">Không có gói</option>
+              {plans?.map(p => (
+                <option key={p.code} value={p.code}>{p.name}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Date from */}
+          <div>
+            <label className="label text-xs">Đăng ký từ ngày</label>
+            <input type="date" className="input text-sm" value={filters.from}
+              onChange={e => setFilters(f => ({ ...f, from: e.target.value }))} />
+          </div>
+
+          {/* Date to */}
+          <div>
+            <label className="label text-xs">Đăng ký đến ngày</label>
+            <input type="date" className="input text-sm" value={filters.to}
+              onChange={e => setFilters(f => ({ ...f, to: e.target.value }))} />
+          </div>
+        </div>
+      )}
+
+      {/* Active filter chips */}
+      {hasFilters && (
+        <div className="flex flex-wrap gap-2 mb-4">
+          {applied.q && <FilterChip label={`Email: "${applied.q}"`} onRemove={() => { setFilters(f => ({ ...f, q: "" })); setApplied(f => ({ ...f, q: "" })); }} />}
+          {applied.role && <FilterChip label={`Vai trò: ${applied.role === "ADMIN" ? "Admin" : "Khách hàng"}`} onRemove={() => { setFilters(f => ({ ...f, role: "" })); setApplied(f => ({ ...f, role: "" })); }} />}
+          {applied.planCode && <FilterChip label={applied.planCode === "NONE" ? "Không có gói" : `Gói: ${plans?.find(p => p.code === applied.planCode)?.name ?? applied.planCode}`} onRemove={() => { setFilters(f => ({ ...f, planCode: "" })); setApplied(f => ({ ...f, planCode: "" })); }} />}
+          {applied.from && <FilterChip label={`Từ: ${applied.from}`} onRemove={() => { setFilters(f => ({ ...f, from: "" })); setApplied(f => ({ ...f, from: "" })); }} />}
+          {applied.to && <FilterChip label={`Đến: ${applied.to}`} onRemove={() => { setFilters(f => ({ ...f, to: "" })); setApplied(f => ({ ...f, to: "" })); }} />}
+        </div>
+      )}
 
       {/* Table */}
       <div className="card overflow-hidden">
@@ -167,22 +256,14 @@ export default function AdminUsersPage() {
                       >
                         {user.status === "ACTIVE" ? <ShieldOff className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
                       </button>
-                      <button
-                        onClick={() => setEditUser(user)}
-                        title="Chỉnh sửa"
-                        className="btn-ghost p-1.5 text-gray-500 hover:text-brand-700"
-                      >
+                      <button onClick={() => setEditUser(user)} title="Chỉnh sửa"
+                        className="btn-ghost p-1.5 text-gray-500 hover:text-brand-700">
                         <Pencil className="h-4 w-4" />
                       </button>
                       <button
-                        onClick={() => {
-                          if (confirm(`Xóa tài khoản ${user.email}? Hành động này không thể hoàn tác.`))
-                            deleteMut.mutate(user.id);
-                        }}
-                        disabled={deleteMut.isPending}
-                        title="Xóa tài khoản"
-                        className="btn-ghost p-1.5 text-gray-500 hover:text-red-600"
-                      >
+                        onClick={() => { if (confirm(`Xóa tài khoản ${user.email}?`)) deleteMut.mutate(user.id); }}
+                        disabled={deleteMut.isPending} title="Xóa tài khoản"
+                        className="btn-ghost p-1.5 text-gray-500 hover:text-red-600">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
@@ -194,7 +275,7 @@ export default function AdminUsersPage() {
         </div>
         {(data?.items.length ?? 0) === 0 && (
           <div className="py-12 text-center text-gray-400">
-            {appliedSearch ? `Không tìm thấy người dùng nào với email "${appliedSearch}"` : "Không có người dùng."}
+            {hasFilters ? "Không tìm thấy người dùng nào khớp với bộ lọc." : "Không có người dùng."}
           </div>
         )}
       </div>
@@ -232,19 +313,25 @@ export default function AdminUsersPage() {
 
       {/* Modals */}
       {createOpen && (
-        <CreateUserModal
-          onClose={() => setCreateOpen(false)}
-          onSuccess={() => { setCreateOpen(false); qc.invalidateQueries({ queryKey: ["admin-users"] }); }}
-        />
+        <CreateUserModal onClose={() => setCreateOpen(false)}
+          onSuccess={() => { setCreateOpen(false); qc.invalidateQueries({ queryKey: ["admin-users"] }); }} />
       )}
       {editUser && (
-        <EditUserModal
-          user={editUser}
-          onClose={() => setEditUser(null)}
-          onSuccess={() => { setEditUser(null); qc.invalidateQueries({ queryKey: ["admin-users"] }); }}
-        />
+        <EditUserModal user={editUser} onClose={() => setEditUser(null)}
+          onSuccess={() => { setEditUser(null); qc.invalidateQueries({ queryKey: ["admin-users"] }); }} />
       )}
     </div>
+  );
+}
+
+// ── FilterChip ────────────────────────────────────────────────────────────────
+
+function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <span className="flex items-center gap-1 badge badge-purple text-xs">
+      {label}
+      <button onClick={onRemove} className="ml-0.5 hover:text-white/70"><X className="h-3 w-3" /></button>
+    </span>
   );
 }
 
@@ -304,12 +391,7 @@ function CreateUserModal({ onClose, onSuccess }: { onClose: () => void; onSucces
 // ── EditUserModal ─────────────────────────────────────────────────────────────
 
 function EditUserModal({ user, onClose, onSuccess }: { user: AdminUserSummary; onClose: () => void; onSuccess: () => void }) {
-  const [form, setForm] = useState({
-    email: user.email,
-    role: user.role,
-    status: user.status,
-    newPassword: "",
-  });
+  const [form, setForm] = useState({ email: user.email, role: user.role, status: user.status, newPassword: "" });
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -355,8 +437,7 @@ function EditUserModal({ user, onClose, onSuccess }: { user: AdminUserSummary; o
           <div className="relative">
             <input className="input pr-10" type={showPw ? "text" : "password"}
               placeholder="Mật khẩu mới (tối thiểu 6 ký tự)"
-              value={form.newPassword}
-              onChange={e => setForm(f => ({ ...f, newPassword: e.target.value }))} />
+              value={form.newPassword} onChange={e => setForm(f => ({ ...f, newPassword: e.target.value }))} />
             <button type="button" onClick={() => setShowPw(v => !v)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
               {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -365,8 +446,7 @@ function EditUserModal({ user, onClose, onSuccess }: { user: AdminUserSummary; o
         </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <div className="flex gap-2 pt-2">
-          <button onClick={() => mut.mutate()} disabled={mut.isPending || !form.email}
-            className="btn-primary flex-1">
+          <button onClick={() => mut.mutate()} disabled={mut.isPending || !form.email} className="btn-primary flex-1">
             {mut.isPending ? <><Spinner className="h-4 w-4" /> Đang lưu...</> : "Lưu thay đổi"}
           </button>
           <button onClick={onClose} className="btn-outline px-5">Hủy</button>

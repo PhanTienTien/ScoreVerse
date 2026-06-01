@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -22,13 +22,13 @@ import { PageSpinner, Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import type { MediaAsset, MediaType, Variant } from "@/lib/types";
 
-const MEDIA_TYPES: { value: string; label: string }[] = [
-  { value: "PDF_ORIGINAL", label: "PDF gốc (full)" },
-  { value: "PDF_PREVIEW_PAGE", label: "PDF preview trang" },
-  { value: "AUDIO_FULL", label: "Audio đầy đủ" },
-  { value: "AUDIO_PREVIEW", label: "Audio preview" },
-  { value: "THUMBNAIL", label: "Thumbnail ảnh" },
-  { value: "IMAGE_PREVIEW", label: "Ảnh preview" },
+// PDF_PREVIEW_PAGE is excluded — generated automatically by async processor when PDF_ORIGINAL is uploaded
+const MEDIA_TYPES: { value: string; label: string; hint?: string }[] = [
+  { value: "PDF_ORIGINAL", label: "PDF bản gốc (full)", hint: "Tự động tạo preview sau khi upload" },
+  { value: "AUDIO_FULL", label: "Audio đầy đủ (MP3/WAV)" },
+  { value: "AUDIO_PREVIEW", label: "Audio preview (đoạn ngắn)" },
+  { value: "THUMBNAIL", label: "Thumbnail ảnh bìa" },
+  { value: "IMAGE_PREVIEW", label: "Ảnh preview thêm" },
 ];
 
 const DIFFICULTIES = [
@@ -690,18 +690,25 @@ function VariantRow({
           {/* Upload media */}
           <div className="pt-2 border-t border-gray-200">
             <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
-              Upload media
+              Upload file media
             </h4>
-            <div className="flex items-center gap-3 flex-wrap">
-              <select
-                className="input text-sm w-auto"
-                value={uploadMediaType}
-                onChange={(e) => setUploadMediaType(e.target.value)}
-              >
-                {MEDIA_TYPES.map((t) => (
-                  <option key={t.value} value={t.value}>{t.label}</option>
-                ))}
-              </select>
+            <div className="flex items-start gap-3 flex-wrap">
+              <div className="flex flex-col gap-1">
+                <select
+                  className="input text-sm w-auto"
+                  value={uploadMediaType}
+                  onChange={(e) => setUploadMediaType(e.target.value)}
+                >
+                  {MEDIA_TYPES.map((t) => (
+                    <option key={t.value} value={t.value}>{t.label}</option>
+                  ))}
+                </select>
+                {MEDIA_TYPES.find((t) => t.value === uploadMediaType)?.hint && (
+                  <p className="text-[11px] text-amber-600">
+                    ⏳ {MEDIA_TYPES.find((t) => t.value === uploadMediaType)?.hint}
+                  </p>
+                )}
+              </div>
               <label
                 className={cn(
                   "btn-outline gap-2 cursor-pointer text-sm",
@@ -724,15 +731,18 @@ function VariantRow({
                   disabled={uploadMut.isPending}
                   onChange={handleFileChange}
                   accept={
-                    uploadMediaType.startsWith("PDF") ? ".pdf" :
-                    uploadMediaType.startsWith("AUDIO") ? ".mp3,.wav,.ogg" :
+                    uploadMediaType === "PDF_ORIGINAL" ? ".pdf" :
+                    uploadMediaType.startsWith("AUDIO") ? ".mp3,.wav,.ogg,.flac" :
                     ".jpg,.jpeg,.png,.webp"
                   }
                 />
               </label>
               {uploadMut.isSuccess && (
-                <span className="text-xs text-green-600 flex items-center gap-1">
-                  <Check className="h-3.5 w-3.5" /> Upload thành công
+                <span className="text-xs text-green-600 flex items-center gap-1 self-center">
+                  <Check className="h-3.5 w-3.5" />
+                  {uploadMediaType === "PDF_ORIGINAL"
+                    ? "Upload xong — đang xử lý preview tự động"
+                    : "Upload thành công"}
                 </span>
               )}
             </div>

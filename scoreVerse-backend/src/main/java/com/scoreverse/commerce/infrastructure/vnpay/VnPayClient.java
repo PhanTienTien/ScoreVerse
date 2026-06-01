@@ -1,5 +1,7 @@
 package com.scoreverse.commerce.infrastructure.vnpay;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -23,10 +25,15 @@ public class VnPayClient {
 
     public String buildPaymentUrl(String txnRef, long amountVnd, String orderInfo, String clientIp) {
         if (!properties.isConfigured()) {
-            // Dev mode: simulate successful payment locally without VNPay
-            String serverBase = properties.getReturnUrl()
-                    .replaceAll("/api/v1/payments/vnpay/return$", "");
-            return serverBase + "/api/v1/payments/vnpay/dev-simulate?txnRef=" + txnRef;
+            // Dev mode: redirect to a frontend mock payment page so the user
+            // sees order details and must explicitly confirm before simulating success.
+            String frontendBase = properties.getFrontendReturnBase()
+                    .replaceFirst("/checkout/result.*", "");
+            String info = URLEncoder.encode(orderInfo, StandardCharsets.UTF_8);
+            return frontendBase + "/payment/mock"
+                    + "?txnRef=" + txnRef
+                    + "&amount=" + amountVnd
+                    + "&orderInfo=" + info;
         }
         Map<String, String> params = new LinkedHashMap<>();
         params.put("vnp_Version", properties.getVersion());

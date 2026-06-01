@@ -2,12 +2,54 @@
 
 import { useState, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { Search, SlidersHorizontal, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { catalogApi, type ProductSearchParams } from "@/lib/api-client";
 import { ProductCard } from "@/components/catalog/product-card";
 import { PageSpinner } from "@/components/ui/spinner";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
+
+function Pagination({ currentPage, totalPages, onPageChange }: {
+  currentPage: number; totalPages: number; onPageChange: (p: number) => void;
+}) {
+  const getPages = () => {
+    const delta = 2;
+    const pages: (number | "...")[] = [];
+    const left = Math.max(0, currentPage - delta);
+    const right = Math.min(totalPages - 1, currentPage + delta);
+    if (left > 0) { pages.push(0); if (left > 1) pages.push("..."); }
+    for (let i = left; i <= right; i++) pages.push(i);
+    if (right < totalPages - 1) { if (right < totalPages - 2) pages.push("..."); pages.push(totalPages - 1); }
+    return pages;
+  };
+
+  return (
+    <div className="mt-10 flex items-center justify-center gap-1.5">
+      <button onClick={() => onPageChange(currentPage - 1)} disabled={currentPage === 0}
+        className="btn-outline p-2 disabled:opacity-40">
+        <ChevronLeft className="h-4 w-4" />
+      </button>
+      {getPages().map((p, i) =>
+        p === "..." ? (
+          <span key={`ellipsis-${i}`} className="px-2 text-gray-400 text-sm">…</span>
+        ) : (
+          <button key={p} onClick={() => onPageChange(p as number)}
+            className={cn("min-w-[36px] h-9 rounded-lg text-sm font-medium transition-colors",
+              p === currentPage
+                ? "bg-brand-600 text-white"
+                : "border border-gray-200 bg-white text-gray-700 hover:border-brand-400 hover:text-brand-700"
+            )}>
+            {(p as number) + 1}
+          </button>
+        )
+      )}
+      <button onClick={() => onPageChange(currentPage + 1)} disabled={currentPage >= totalPages - 1}
+        className="btn-outline p-2 disabled:opacity-40">
+        <ChevronRight className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
 
 const INSTRUMENTS = ["Piano", "Guitar", "Violin", "Flute", "Cello", "Viola", "Trumpet", "Drum"];
 const GENRES = ["Classical", "Pop", "Jazz", "Folk", "Electronic", "Ballad"];
@@ -18,7 +60,7 @@ const DIFFICULTIES = [
 ];
 
 export default function CatalogPage() {
-  const [params, setParams] = useState<ProductSearchParams>({ page: 0, size: 20 });
+  const [params, setParams] = useState<ProductSearchParams>({ page: 0, size: 10 });
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const { data, isLoading, isError } = useQuery({
@@ -31,7 +73,7 @@ export default function CatalogPage() {
   }, []);
 
   const clearFilters = () =>
-    setParams({ q: params.q, page: 0, size: 20 });
+    setParams({ q: params.q, page: 0, size: 10 });
 
   const hasFilters = !!(params.instrument || params.genre || params.difficulty || params.key || params.tag);
 
@@ -177,25 +219,11 @@ export default function CatalogPage() {
 
           {/* Pagination */}
           {data!.totalPages > 1 && (
-            <div className="mt-10 flex items-center justify-center gap-2">
-              <button
-                onClick={() => setParams((p) => ({ ...p, page: (p.page ?? 0) - 1 }))}
-                disabled={(params.page ?? 0) === 0}
-                className="btn-outline px-4"
-              >
-                ← Trước
-              </button>
-              <span className="text-sm text-gray-500">
-                Trang {(params.page ?? 0) + 1} / {data!.totalPages}
-              </span>
-              <button
-                onClick={() => setParams((p) => ({ ...p, page: (p.page ?? 0) + 1 }))}
-                disabled={(params.page ?? 0) >= data!.totalPages - 1}
-                className="btn-outline px-4"
-              >
-                Tiếp →
-              </button>
-            </div>
+            <Pagination
+              currentPage={params.page ?? 0}
+              totalPages={data!.totalPages}
+              onPageChange={(p) => setParams((prev) => ({ ...prev, page: p }))}
+            />
           )}
         </>
       )}

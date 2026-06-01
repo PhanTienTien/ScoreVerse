@@ -3,7 +3,7 @@
 import { useState, useCallback } from "react";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Pencil, EyeOff, Eye, Trash2, Search, X } from "lucide-react";
+import { Plus, Pencil, EyeOff, Eye, Trash2, Search, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { adminApi } from "@/lib/api-client";
 import { formatPrice, formatDateTime } from "@/lib/utils";
 import { PageSpinner } from "@/components/ui/spinner";
@@ -42,7 +42,7 @@ export default function AdminProductsPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-products-list", page, appliedSearch, appliedStatus],
-    queryFn: () => adminApi.listProducts(page, 20, appliedSearch || undefined, appliedStatus || undefined),
+    queryFn: () => adminApi.listProducts(page, 10, appliedSearch || undefined, appliedStatus || undefined),
   });
 
   const publishMut = useMutation({
@@ -202,23 +202,36 @@ export default function AdminProductsPage() {
       </div>
 
       {(data?.totalPages ?? 0) > 1 && (
-        <div className="mt-6 flex items-center justify-center gap-2">
-          <button
-            onClick={() => setPage((p) => p - 1)}
-            disabled={page === 0}
-            className="btn-outline px-4"
-          >
-            ← Trước
+        <div className="mt-6 flex items-center justify-center gap-1.5">
+          <button onClick={() => setPage(p => p - 1)} disabled={page === 0}
+            className="btn-outline p-2 disabled:opacity-40">
+            <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="text-sm text-gray-500">
-            Trang {page + 1} / {data?.totalPages}
-          </span>
-          <button
-            onClick={() => setPage((p) => p + 1)}
-            disabled={page >= (data?.totalPages ?? 1) - 1}
-            className="btn-outline px-4"
-          >
-            Tiếp →
+          {Array.from({ length: data!.totalPages }, (_, i) => i)
+            .filter(i => Math.abs(i - page) <= 2 || i === 0 || i === data!.totalPages - 1)
+            .reduce<(number | "...")[]>((acc, i, idx, arr) => {
+              if (idx > 0 && i - (arr[idx - 1] as number) > 1) acc.push("...");
+              acc.push(i);
+              return acc;
+            }, [])
+            .map((p, i) =>
+              p === "..." ? (
+                <span key={`e${i}`} className="px-1 text-gray-400 text-sm">…</span>
+              ) : (
+                <button key={p} onClick={() => setPage(p as number)}
+                  className={cn("min-w-[36px] h-9 rounded-lg text-sm font-medium transition-colors",
+                    p === page
+                      ? "bg-brand-600 text-white"
+                      : "border border-gray-200 bg-white text-gray-700 hover:border-brand-400 hover:text-brand-700"
+                  )}>
+                  {(p as number) + 1}
+                </button>
+              )
+            )
+          }
+          <button onClick={() => setPage(p => p + 1)} disabled={page >= (data?.totalPages ?? 1) - 1}
+            className="btn-outline p-2 disabled:opacity-40">
+            <ChevronRight className="h-4 w-4" />
           </button>
         </div>
       )}

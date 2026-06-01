@@ -30,7 +30,7 @@ public class PublicProductController {
             @RequestParam(required = false) String key,
             @RequestParam(required = false) String tag,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "10") int size
     ) {
         return catalogService.listPublishedProducts(q, instrument, genre, difficulty, key, tag, page, size);
     }

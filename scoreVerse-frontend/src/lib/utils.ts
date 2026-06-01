@@ -31,8 +31,9 @@ export function formatDateTime(iso: string): string {
   }).format(new Date(iso));
 }
 
-export function billingIntervalLabel(interval: "MONTH" | "YEAR"): string {
-  return interval === "MONTH" ? "tháng" : "năm";
+export function billingIntervalLabel(interval: "MONTH" | "QUARTER" | "YEAR"): string {
+  const map: Record<string, string> = { MONTH: "tháng", QUARTER: "3 tháng", YEAR: "năm" };
+  return map[interval] ?? interval;
 }
 
 export function orderStatusLabel(status: string): string {

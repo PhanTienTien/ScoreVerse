@@ -30,6 +30,7 @@ import com.scoreverse.subscription.infrastructure.SubscriptionRepository;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -80,13 +81,11 @@ public class SubscriptionService {
     }
 
     @Transactional(readOnly = true)
-    public SubscriptionStatusResponse getMySubscription() {
+    public Optional<SubscriptionStatusResponse> getMySubscription() {
         UUID userId = securityContextHelper.requireUserId();
         return subscriptionRepository
                 .findEffectiveSubscription(userId, Instant.now(), EFFECTIVE_STATUSES)
-                .map(SubscriptionStatusResponse::from)
-                .orElseThrow(() -> new ApiException(
-                        ErrorCode.NOT_FOUND, HttpStatus.NOT_FOUND, "No active subscription found"));
+                .map(SubscriptionStatusResponse::from);
     }
 
     @Transactional
@@ -214,8 +213,9 @@ public class SubscriptionService {
 
     private static Instant computePeriodEnd(Instant from, BillingInterval interval) {
         return switch (interval) {
-            case MONTH -> from.atZone(ZoneOffset.UTC).plusMonths(1).toInstant();
-            case YEAR -> from.atZone(ZoneOffset.UTC).plusYears(1).toInstant();
+            case MONTH   -> from.atZone(ZoneOffset.UTC).plusMonths(1).toInstant();
+            case QUARTER -> from.atZone(ZoneOffset.UTC).plusMonths(3).toInstant();
+            case YEAR    -> from.atZone(ZoneOffset.UTC).plusYears(1).toInstant();
         };
     }
 }

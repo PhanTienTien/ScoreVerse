@@ -155,7 +155,7 @@ export interface OrderDetail extends OrderSummary {
 
 // ─── Subscription ────────────────────────────────────────────────────────────
 
-export type BillingInterval = "MONTH" | "YEAR";
+export type BillingInterval = "MONTH" | "QUARTER" | "YEAR";
 export type SubscriptionStatus = "PENDING_PAYMENT" | "ACTIVE" | "CANCELLED" | "EXPIRED";
 
 export interface SubscriptionPlan {

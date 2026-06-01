@@ -59,6 +59,13 @@ public class CmsService {
     }
 
     @Transactional
+    public void deletePage(UUID id) {
+        CmsPageEntity page = cmsPageRepository.findById(id)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, HttpStatus.NOT_FOUND, "Page not found"));
+        cmsPageRepository.delete(page);
+    }
+
+    @Transactional
     public CmsPageResponse updatePage(UUID id, UpdateCmsPageRequest request) {
         CmsPageEntity page = cmsPageRepository.findById(id)
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, HttpStatus.NOT_FOUND, "Page not found"));

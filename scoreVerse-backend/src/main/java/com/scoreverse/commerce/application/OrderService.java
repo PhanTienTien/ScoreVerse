@@ -12,10 +12,14 @@ import com.scoreverse.commerce.infrastructure.OrderRepository;
 import com.scoreverse.commerce.infrastructure.PaymentRepository;
 import com.scoreverse.common.exception.ApiException;
 import com.scoreverse.common.exception.ErrorCode;
+import com.scoreverse.common.web.PageResponse;
 import com.scoreverse.subscription.application.SubscriptionService;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -118,6 +122,26 @@ public class OrderService {
         payment.setStatus(com.scoreverse.commerce.domain.PaymentStatus.FAILED);
         orderRepository.save(order);
         paymentRepository.save(payment);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<OrderSummaryResponse> listAllOrdersForAdmin(int page, int size) {
+        Pageable pageable = PageRequest.of(page, Math.min(size, 100));
+        Page<OrderEntity> result = orderRepository.findAllByOrderByCreatedAtDesc(pageable);
+        return new PageResponse<>(
+                result.getContent().stream().map(OrderSummaryResponse::from).toList(),
+                result.getNumber(), result.getSize(),
+                result.getTotalElements(), result.getTotalPages()
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public OrderDetailResponse getOrderForAdmin(UUID orderId) {
+        OrderEntity order = orderRepository.findById(orderId)
+                .orElseThrow(() -> notFound("Order not found"));
+        List<OrderItemEntity> items = orderItemRepository.findByOrderId(orderId);
+        PaymentEntity payment = paymentRepository.findFirstByOrderId(orderId).orElse(null);
+        return OrderDetailResponse.from(order, items, payment);
     }
 
     private static ApiException notFound(String message) {

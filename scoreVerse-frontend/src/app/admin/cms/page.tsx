@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Check, X, Pencil, Eye, EyeOff } from "lucide-react";
+import { Plus, Check, X, Pencil, Eye, EyeOff, Trash2 } from "lucide-react";
 import { adminApi } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/utils";
 import { PageSpinner } from "@/components/ui/spinner";
@@ -40,6 +40,11 @@ export default function AdminCmsPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-cms-pages"] }),
   });
 
+  const deleteMut = useMutation({
+    mutationFn: (id: string) => adminApi.deleteCmsPage(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-cms-pages"] }),
+  });
+
   if (isLoading) return <PageSpinner />;
 
   return (
@@ -74,6 +79,7 @@ export default function AdminCmsPage() {
             key={page.id}
             page={page}
             onUpdate={(data) => updateMut.mutate({ id: page.id, data })}
+            onDelete={() => { if (confirm(`Xóa trang "${page.title}"?`)) deleteMut.mutate(page.id); }}
             isPending={updateMut.isPending}
           />
         ))}
@@ -176,10 +182,12 @@ function CreateCmsForm({
 function CmsPageCard({
   page,
   onUpdate,
+  onDelete,
   isPending,
 }: {
   page: CmsPage;
   onUpdate: (data: Parameters<typeof adminApi.updateCmsPage>[1]) => void;
+  onDelete: () => void;
   isPending: boolean;
 }) {
   const [editing, setEditing] = useState(false);
@@ -255,6 +263,13 @@ function CmsPageCard({
             className="btn-ghost p-1.5 text-gray-400 hover:text-brand-700"
           >
             {editing ? <X className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
+          </button>
+          <button
+            onClick={onDelete}
+            className="btn-ghost p-1.5 text-gray-400 hover:text-red-600"
+            title="Xóa trang"
+          >
+            <Trash2 className="h-4 w-4" />
           </button>
         </div>
       </div>

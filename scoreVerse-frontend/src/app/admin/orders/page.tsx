@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Search, RefreshCcw, AlertTriangle } from "lucide-react";
 import { commerceApi, adminApi } from "@/lib/api-client";
 import { formatPrice, formatDateTime, orderStatusLabel } from "@/lib/utils";
-import type { OrderDetail } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import type { OrderDetail, OrderSummary } from "@/lib/types";
+import { PageSpinner } from "@/components/ui/spinner";
 
 const STATUS_BADGE: Record<string, string> = {
   PENDING: "badge-yellow",
@@ -16,6 +18,12 @@ const STATUS_BADGE: Record<string, string> = {
 };
 
 export default function AdminOrdersPage() {
+  const [listPage, setListPage] = useState(0);
+  const { data: orderList, isLoading: listLoading } = useQuery({
+    queryKey: ["admin-orders-list", listPage],
+    queryFn: () => adminApi.listAllOrders(listPage, 20),
+  });
+
   const [orderId, setOrderId] = useState("");
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
@@ -47,11 +55,47 @@ export default function AdminOrdersPage() {
   });
 
   return (
-    <div className="p-8 max-w-3xl">
+    <div className="p-8 max-w-5xl">
       <h1 className="text-2xl font-bold text-gray-900 mb-2">Quản lý đơn hàng</h1>
-      <p className="text-sm text-gray-500 mb-8">
-        Tra cứu đơn hàng theo ID (UUID) để xem chi tiết và xử lý hoàn tiền.
-      </p>
+      <p className="text-sm text-gray-500 mb-6">{orderList?.totalElements ?? "..."} đơn hàng</p>
+
+      {/* Orders list */}
+      <div className="card overflow-hidden mb-10">
+        <table className="w-full text-sm">
+          <thead className="border-b border-gray-200 bg-gray-50">
+            <tr>
+              <th className="px-4 py-3 text-left font-medium text-gray-500">Mã đơn</th>
+              <th className="px-4 py-3 text-left font-medium text-gray-500">Loại</th>
+              <th className="px-4 py-3 text-left font-medium text-gray-500">Trạng thái</th>
+              <th className="px-4 py-3 text-left font-medium text-gray-500">Tổng tiền</th>
+              <th className="px-4 py-3 text-left font-medium text-gray-500">Ngày tạo</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100">
+            {listLoading && (
+              <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-400">Đang tải...</td></tr>
+            )}
+            {orderList?.items.map((o) => (
+              <tr key={o.id} className="hover:bg-gray-50 cursor-pointer" onClick={() => setOrderId(o.id)}>
+                <td className="px-4 py-3 font-mono text-xs text-gray-600">{o.orderNumber}</td>
+                <td className="px-4 py-3"><span className="badge badge-gray text-[10px]">{o.orderType}</span></td>
+                <td className="px-4 py-3"><span className={cn("badge text-[10px]", STATUS_BADGE[o.status] ?? "badge-gray")}>{o.status}</span></td>
+                <td className="px-4 py-3 font-medium">{o.totalAmount != null ? formatPrice(o.totalAmount, o.currency) : "—"}</td>
+                <td className="px-4 py-3 text-xs text-gray-400">{formatDateTime(o.createdAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {(orderList?.totalPages ?? 0) > 1 && (
+          <div className="flex items-center justify-center gap-3 py-3 border-t border-gray-100">
+            <button onClick={() => setListPage(p => p - 1)} disabled={listPage === 0} className="btn-outline px-3 py-1 text-sm disabled:opacity-40">← Trước</button>
+            <span className="text-sm text-gray-500">Trang {listPage + 1} / {orderList?.totalPages}</span>
+            <button onClick={() => setListPage(p => p + 1)} disabled={listPage >= (orderList?.totalPages ?? 1) - 1} className="btn-outline px-3 py-1 text-sm disabled:opacity-40">Tiếp →</button>
+          </div>
+        )}
+      </div>
+
+      <h2 className="text-lg font-semibold text-gray-900 mb-4">Tra cứu & hoàn tiền</h2>
 
       {/* Lookup form */}
       <div className="card p-6 mb-6">

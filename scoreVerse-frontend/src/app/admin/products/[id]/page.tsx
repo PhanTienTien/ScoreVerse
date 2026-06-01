@@ -281,6 +281,7 @@ export default function AdminProductDetailPage() {
             <VariantCard
               key={variant.id}
               variant={variant}
+              productId={id}
               onUpdated={() => qc.invalidateQueries({ queryKey: ["admin-product", id] })}
             />
           ))}
@@ -363,7 +364,7 @@ export default function AdminProductDetailPage() {
 
 // ── VariantCard ───────────────────────────────────────────────────────────────
 
-function VariantCard({ variant, onUpdated }: { variant: Variant; onUpdated: () => void }) {
+function VariantCard({ variant, productId, onUpdated }: { variant: Variant; productId: string; onUpdated: () => void }) {
   const [editOpen, setEditOpen] = useState(false);
   const [editForm, setEditForm] = useState({
     title: variant.title,
@@ -375,6 +376,11 @@ function VariantCard({ variant, onUpdated }: { variant: Variant; onUpdated: () =
     sortOrder: String(variant.sortOrder),
   });
   const [editError, setEditError] = useState<string | null>(null);
+
+  const deleteVariantMut = useMutation({
+    mutationFn: () => adminApi.deleteVariant(productId, variant.id),
+    onSuccess: onUpdated,
+  });
 
   const updateMut = useMutation({
     mutationFn: (data: Parameters<typeof adminApi.updateVariant>[1]) =>
@@ -407,6 +413,7 @@ function VariantCard({ variant, onUpdated }: { variant: Variant; onUpdated: () =
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-medium text-gray-900">{variant.title}</span>
+
             <span className="text-xs text-gray-400 font-mono bg-gray-100 px-1.5 py-0.5 rounded">{variant.sku}</span>
             {!hasPdf && <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-medium">Thiếu PDF</span>}
             {!hasAudioFull && <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-medium">Thiếu Audio</span>}
@@ -418,13 +425,23 @@ function VariantCard({ variant, onUpdated }: { variant: Variant; onUpdated: () =
             {variant.difficulty && <span>{difficultyLabel(variant.difficulty)}</span>}
           </div>
         </div>
-        <button
-          onClick={() => setEditOpen((o) => !o)}
-          className="btn-ghost p-1.5 text-gray-400 hover:text-brand-700 shrink-0"
-          title="Sửa thông tin variant"
-        >
-          <Pencil className="h-3.5 w-3.5" />
-        </button>
+        <div className="flex gap-1 shrink-0">
+          <button
+            onClick={() => setEditOpen((o) => !o)}
+            className="btn-ghost p-1.5 text-gray-400 hover:text-brand-700"
+            title="Sửa thông tin variant"
+          >
+            <Pencil className="h-3.5 w-3.5" />
+          </button>
+          <button
+            onClick={() => { if (confirm(`Xóa variant "${variant.title}"?`)) deleteVariantMut.mutate(); }}
+            disabled={deleteVariantMut.isPending}
+            className="btn-ghost p-1.5 text-gray-400 hover:text-red-600"
+            title="Xóa variant"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
 
       {/* Edit form (collapsible) */}

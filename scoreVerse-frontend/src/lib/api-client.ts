@@ -330,9 +330,40 @@ export const adminApi = {
   deleteMedia: (assetId: string) =>
     request<void>(`/api/v1/admin/media/${assetId}`, { method: "DELETE" }),
 
+  deleteProduct: (id: string) =>
+    request<void>(`/api/v1/admin/products/${id}`, { method: "DELETE" }),
+
+  deleteVariant: (productId: string, variantId: string) =>
+    request<void>(`/api/v1/admin/products/${productId}/variants/${variantId}`, { method: "DELETE" }),
+
+  deleteCmsPage: (id: string) =>
+    request<void>(`/api/v1/admin/cms/pages/${id}`, { method: "DELETE" }),
+
   // Orders
+  listAllOrders: (page = 0, size = 20) =>
+    request<PageResponse<OrderSummary>>(`/api/v1/admin/orders?page=${page}&size=${size}`),
+
+  getAdminOrder: (id: string) =>
+    request<OrderDetail>(`/api/v1/admin/orders/${id}`),
+
   refundOrder: (id: string) =>
     request<OrderDetail>(`/api/v1/admin/orders/${id}/refund`, { method: "POST" }),
+
+  // Users
+  listUsers: (page = 0, size = 20) =>
+    request<PageResponse<UserProfile>>(`/api/v1/admin/users?page=${page}&size=${size}`),
+
+  updateUserStatus: (id: string, status: "ACTIVE" | "DISABLED") =>
+    request<UserProfile>(`/api/v1/admin/users/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+
+  updateUserRole: (id: string, role: "ADMIN" | "CUSTOMER") =>
+    request<UserProfile>(`/api/v1/admin/users/${id}/role`, {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    }),
 
   // CMS
   listCmsPages: () => request<CmsPage[]>("/api/v1/admin/cms/pages"),

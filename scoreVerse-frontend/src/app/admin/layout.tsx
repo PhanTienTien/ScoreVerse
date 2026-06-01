@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
-import { LayoutDashboard, Package, ShoppingBag, FileText } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingBag, FileText, Users } from "lucide-react";
 import { useAuthStore } from "@/store/auth";
 import { PageSpinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,7 @@ const NAV = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/admin/products", label: "Sản phẩm", icon: Package },
   { href: "/admin/orders", label: "Đơn hàng", icon: ShoppingBag },
+  { href: "/admin/users", label: "Người dùng", icon: Users },
   { href: "/admin/cms", label: "CMS", icon: FileText },
 ];
 

@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -61,6 +62,18 @@ public class AdminProductController {
     @ResponseStatus(HttpStatus.CREATED)
     VariantResponse addVariant(@PathVariable UUID id, @Valid @RequestBody CreateVariantRequest request) {
         return catalogService.addVariant(id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteProduct(@PathVariable UUID id) {
+        catalogService.deleteProduct(id);
+    }
+
+    @DeleteMapping("/{id}/variants/{variantId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteVariant(@PathVariable UUID id, @PathVariable UUID variantId) {
+        catalogService.deleteVariant(variantId);
     }
 
     @PostMapping("/{id}/publish")

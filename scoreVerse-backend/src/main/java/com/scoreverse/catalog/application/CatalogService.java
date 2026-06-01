@@ -25,6 +25,7 @@ import com.scoreverse.catalog.infrastructure.ProductSearchRepository;
 import com.scoreverse.catalog.infrastructure.ProductTagRepository;
 import com.scoreverse.catalog.infrastructure.ProductVariantRepository;
 import com.scoreverse.catalog.infrastructure.TagRepository;
+import com.scoreverse.media.storage.ObjectStorage;
 import com.scoreverse.common.exception.ApiException;
 import com.scoreverse.common.exception.ErrorCode;
 import com.scoreverse.common.web.PageResponse;
@@ -49,6 +50,7 @@ public class CatalogService {
     private final TagRepository tagRepository;
     private final ProductTagRepository productTagRepository;
     private final ProductSearchRepository productSearchRepository;
+    private final ObjectStorage objectStorage;
 
     public CatalogService(
             ProductRepository productRepository,
@@ -56,7 +58,8 @@ public class CatalogService {
             MediaAssetRepository mediaAssetRepository,
             TagRepository tagRepository,
             ProductTagRepository productTagRepository,
-            ProductSearchRepository productSearchRepository
+            ProductSearchRepository productSearchRepository,
+            ObjectStorage objectStorage
     ) {
         this.productRepository = productRepository;
         this.variantRepository = variantRepository;
@@ -64,6 +67,7 @@ public class CatalogService {
         this.tagRepository = tagRepository;
         this.productTagRepository = productTagRepository;
         this.productSearchRepository = productSearchRepository;
+        this.objectStorage = objectStorage;
     }
 
     @Transactional
@@ -397,6 +401,29 @@ public class CatalogService {
             return ProcessingStatus.PENDING;
         }
         return ProcessingStatus.READY;
+    }
+
+    @Transactional
+    public void deleteProduct(UUID productId) {
+        ProductEntity product = requireProduct(productId);
+        // Collect storage keys before cascade-deleting DB records
+        List<String> storageKeys = mediaAssetRepository.findByProductId(productId).stream()
+                .map(MediaAssetEntity::getStorageKey)
+                .toList();
+        productRepository.delete(product);
+        // Best-effort storage cleanup after DB delete
+        storageKeys.forEach(key -> { try { objectStorage.delete(key); } catch (Exception ignored) {} });
+    }
+
+    @Transactional
+    public void deleteVariant(UUID variantId) {
+        ProductVariantEntity variant = requireVariant(variantId);
+        List<String> storageKeys = mediaAssetRepository
+                .findByProductIdAndVariantId(variant.getProduct().getId(), variantId).stream()
+                .map(MediaAssetEntity::getStorageKey)
+                .toList();
+        variantRepository.delete(variant);
+        storageKeys.forEach(key -> { try { objectStorage.delete(key); } catch (Exception ignored) {} });
     }
 
     private ProductEntity requireProduct(UUID id) {

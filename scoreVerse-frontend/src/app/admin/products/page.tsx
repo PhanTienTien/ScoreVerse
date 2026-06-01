@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Pencil, EyeOff, Eye } from "lucide-react";
+import { Plus, Pencil, EyeOff, Eye, Trash2 } from "lucide-react";
 import { adminApi } from "@/lib/api-client";
 import { formatPrice, formatDateTime } from "@/lib/utils";
 import { PageSpinner } from "@/components/ui/spinner";
@@ -32,6 +32,11 @@ export default function AdminProductsPage() {
 
   const unpublishMut = useMutation({
     mutationFn: (id: string) => adminApi.unpublishProduct(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-products-list"] }),
+  });
+
+  const deleteMut = useMutation({
+    mutationFn: (id: string) => adminApi.deleteProduct(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-products-list"] }),
   });
 
@@ -99,6 +104,14 @@ export default function AdminProductsPage() {
                       >
                         <Pencil className="h-4 w-4" />
                       </Link>
+                      <button
+                        onClick={() => { if (confirm(`Xóa sản phẩm "${product.title}"?`)) deleteMut.mutate(product.id); }}
+                        disabled={deleteMut.isPending}
+                        className="btn-ghost p-1.5 text-gray-500 hover:text-red-600"
+                        title="Xóa sản phẩm"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                       {isPublished ? (
                         <button
                           onClick={() => unpublishMut.mutate(product.id)}

@@ -10,6 +10,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface MediaAssetRepository extends JpaRepository<MediaAssetEntity, UUID> {
 
+    List<MediaAssetEntity> findByProductId(UUID productId);
+
     List<MediaAssetEntity> findByProductIdAndVariantIdIsNull(UUID productId);
 
     List<MediaAssetEntity> findByProductIdAndVariantId(UUID productId, UUID variantId);

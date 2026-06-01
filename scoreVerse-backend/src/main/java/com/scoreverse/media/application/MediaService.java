@@ -20,6 +20,7 @@ import com.scoreverse.media.storage.StorageKeyFactory;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpHeaders;
@@ -154,6 +155,17 @@ public class MediaService {
     public void deleteMediaAsset(UUID assetId) {
         MediaAssetEntity asset = mediaAssetRepository.findById(assetId)
                 .orElseThrow(() -> notFound("Media asset not found"));
+
+        // When deleting PDF_ORIGINAL, cascade-remove its generated preview pages
+        if (asset.getMediaType() == MediaType.PDF_ORIGINAL) {
+            List<MediaAssetEntity> previewPages =
+                    mediaAssetRepository.findPdfPreviewPagesBySourceAssetId(assetId.toString());
+            for (MediaAssetEntity page : previewPages) {
+                jobRepository.deleteByMediaAssetId(page.getId());
+                try { objectStorage.delete(page.getStorageKey()); } catch (Exception ignored) {}
+                mediaAssetRepository.delete(page);
+            }
+        }
 
         // Remove processing jobs first to satisfy FK constraint
         jobRepository.deleteByMediaAssetId(assetId);

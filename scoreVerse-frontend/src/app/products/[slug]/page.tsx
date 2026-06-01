@@ -45,7 +45,8 @@ export default function ProductDetailPage({ params }: Props) {
 
   const audioPreview = variant?.mediaAssets?.find(a => a.mediaType === "AUDIO_PREVIEW" && a.processingStatus === "READY");
   const audioFull = variant?.mediaAssets?.find(a => a.mediaType === "AUDIO_FULL" && a.processingStatus === "READY");
-  const pdfPreviews = variant?.mediaAssets?.filter(a => a.mediaType === "PDF_PREVIEW_PAGE" && a.processingStatus === "READY") ?? [];
+  const pdfPreviews = (variant?.mediaAssets?.filter(a => a.mediaType === "PDF_PREVIEW_PAGE" && a.processingStatus === "READY") ?? [])
+    .sort((a, b) => ((a.previewConfig?.pageNumber as number) ?? 0) - ((b.previewConfig?.pageNumber as number) ?? 0));
 
   const hasPro = subscription?.status === "ACTIVE" || subscription?.status === "CANCELLED";
 

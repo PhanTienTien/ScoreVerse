@@ -94,6 +94,7 @@ public class MediaJobExecutor {
             ));
             preview.setProcessingStatus(ProcessingStatus.READY);
             preview.setCreatedAt(now);
+            preview.setPublicUrl(storageProperties.getPublicBaseUrl() + "/api/v1/media/" + preview.getId() + "/preview");
             mediaAssetRepository.save(preview);
         }
 

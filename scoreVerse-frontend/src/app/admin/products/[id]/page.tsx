@@ -594,16 +594,17 @@ function MediaAssetRow({ asset, onDone }: { asset: MediaAsset; onDone: () => voi
           Xem
         </a>
       )}
-      {isPending && (
-        <button
-          onClick={() => deleteMut.mutate()}
-          disabled={deleteMut.isPending}
-          title="Hủy xử lý"
-          className="p-0.5 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors disabled:opacity-50 shrink-0"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
-      )}
+      <button
+        onClick={() => {
+          if (!isPending && !confirm(`Xóa file "${label}"?`)) return;
+          deleteMut.mutate();
+        }}
+        disabled={deleteMut.isPending}
+        title={isPending ? "Hủy xử lý" : "Xóa file"}
+        className="p-0.5 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors disabled:opacity-50 shrink-0"
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
     </div>
   );
 }

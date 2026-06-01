@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Lock } from "lucide-react";
+import { mediaUrl } from "@/lib/api-client";
 import type { MediaAsset } from "@/lib/types";
 
 interface PdfPreviewViewerProps {
@@ -36,10 +36,10 @@ export function PdfPreviewViewer({ pages }: PdfPreviewViewerProps) {
 
       {/* Page image */}
       <div className="relative overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
-        {page.publicUrl && (
+        {(page.publicUrl || page.id) && (
           <div className="relative" style={{ width: `${zoom}%`, margin: "0 auto" }}>
             <img
-              src={page.publicUrl}
+              src={page.publicUrl ?? mediaUrl.preview(page.id)}
               alt={`Trang ${currentPage + 1}`}
               className="w-full h-auto"
             />

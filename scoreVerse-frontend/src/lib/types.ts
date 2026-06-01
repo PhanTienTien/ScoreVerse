@@ -11,6 +11,7 @@ export interface UserProfile {
   id: string;
   email: string;
   role: "ADMIN" | "CUSTOMER";
+  status: "ACTIVE" | "DISABLED";
   createdAt: string;
 }
 

@@ -21,7 +21,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const { user, isLoading, isAuthenticated } = useAuthStore();
 
   useEffect(() => {
-    if (!isLoading && (!isAuthenticated || user?.role !== "ADMIN")) {
+    if (isLoading) return;
+    if (!isAuthenticated) {
+      router.replace("/auth/login?from=/admin");
+    } else if (user?.role !== "ADMIN") {
       router.replace("/");
     }
   }, [isLoading, isAuthenticated, user, router]);

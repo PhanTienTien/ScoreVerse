@@ -31,6 +31,9 @@ management:
         include: health,info
 
 scoreverse:
+  admin:
+    email: ${ADMIN_EMAIL:admin@scoreverse.local}
+    password: ${ADMIN_PASSWORD:Admin@1234}
   media:
     storage-root: ${MEDIA_STORAGE_ROOT:./data/media}
     public-base-url: ${MEDIA_PUBLIC_BASE_URL:http://localhost:8080}

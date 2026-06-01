@@ -27,8 +27,14 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email, password);
-      await fetchCart();
-      router.push("/catalog");
+      // Read updated state directly from Zustand store (set() is synchronous)
+      const user = useAuthStore.getState().user;
+      if (user?.role === "ADMIN") {
+        router.push("/admin");
+      } else {
+        await fetchCart();
+        router.push("/catalog");
+      }
     } catch (err) {
       if (err instanceof ApiClientError) {
         setError(err.message);

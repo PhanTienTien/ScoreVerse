@@ -63,7 +63,7 @@ function DownloadButton({ variantId, label }: { variantId: string; label: string
     setDownloading(true);
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/v1/media/${variantId}/download`,
+        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/v1/media/variant/${variantId}/download`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (!res.ok) { alert("Không thể tải file."); return; }

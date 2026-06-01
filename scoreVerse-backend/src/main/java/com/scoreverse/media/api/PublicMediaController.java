@@ -39,4 +39,9 @@ public class PublicMediaController {
     ResponseEntity<?> download(@PathVariable UUID assetId) {
         return mediaService.serveDownload(assetId);
     }
+
+    @GetMapping("/variant/{variantId}/download")
+    ResponseEntity<?> downloadByVariant(@PathVariable UUID variantId) {
+        return mediaService.serveDownloadByVariant(variantId);
+    }
 }

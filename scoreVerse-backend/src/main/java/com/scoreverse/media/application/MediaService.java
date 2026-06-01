@@ -210,6 +210,30 @@ public class MediaService {
     }
 
     @Transactional(readOnly = true)
+    public ResponseEntity<?> serveDownloadByVariant(UUID variantId) {
+        MediaAssetEntity asset = mediaAssetRepository
+                .findFirstByVariantIdAndMediaTypeAndProcessingStatus(
+                        variantId, MediaType.PDF_ORIGINAL, ProcessingStatus.READY)
+                .orElseThrow(() -> notFound("No PDF available for this variant"));
+        UUID userId = accessDecisionService.currentUserIdOrNull();
+        UserRole role = accessDecisionService.currentRoleOrNull();
+        if (!accessDecisionService.isAllowed(MediaAccessAction.DOWNLOAD_FULL_PDF, asset, userId, role)) {
+            throw forbidden("Download not allowed");
+        }
+        String userEmail = accessDecisionService.currentEmailOrNull();
+        try (InputStream pdfStream = objectStorage.open(asset.getStorageKey())) {
+            byte[] watermarked = pdfDownloadWatermarkService.applyUserWatermark(pdfStream, userEmail);
+            return ResponseEntity.ok()
+                    .contentType(org.springframework.http.MediaType.APPLICATION_PDF)
+                    .contentLength(watermarked.length)
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"score.pdf\"")
+                    .body(watermarked);
+        } catch (IOException e) {
+            throw new ApiException(ErrorCode.PROCESSING_ERROR, HttpStatus.INTERNAL_SERVER_ERROR, "Failed to process PDF for download");
+        }
+    }
+
+    @Transactional(readOnly = true)
     public ResponseEntity<?> serveDownload(UUID assetId) {
         MediaAssetEntity asset = requireAsset(assetId);
         UUID userId = accessDecisionService.currentUserIdOrNull();

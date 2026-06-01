@@ -46,6 +46,7 @@ export function Navbar() {
   const navLinks = [
     { href: "/catalog", label: "Catalog" },
     { href: "/subscription", label: "Pro" },
+    { href: "/contact", label: "Liên hệ" },
   ];
 
   return (

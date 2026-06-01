@@ -38,6 +38,6 @@ public interface SubscriptionRepository extends JpaRepository<SubscriptionEntity
             @Param("statuses") Collection<SubscriptionStatus> statuses
     );
 
-    @Query("SELECT s FROM SubscriptionEntity s WHERE s.user.id IN :userIds ORDER BY s.createdAt DESC")
+    @Query("SELECT s FROM SubscriptionEntity s JOIN FETCH s.plan WHERE s.user.id IN :userIds ORDER BY s.createdAt DESC")
     List<SubscriptionEntity> findByUserIdIn(@Param("userIds") Collection<UUID> userIds);
 }

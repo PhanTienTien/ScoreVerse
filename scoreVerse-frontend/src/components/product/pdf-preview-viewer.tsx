@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Lock } from "lucide-react";
 import { mediaUrl } from "@/lib/api-client";
+import { cn } from "@/lib/utils";
 import type { MediaAsset } from "@/lib/types";
 
 interface PdfPreviewViewerProps {
@@ -41,14 +42,18 @@ export function PdfPreviewViewer({ pages }: PdfPreviewViewerProps) {
             <img
               src={page.publicUrl ?? mediaUrl.preview(page.id)}
               alt={`Trang ${currentPage + 1}`}
-              className="w-full h-auto"
+              className={cn(
+                "w-full h-auto",
+                isBlurred && "blur-sm brightness-90"
+              )}
             />
-            {/* Blur overlay for pages > 1 */}
             {isBlurred && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/80 backdrop-blur-sm">
-                <Lock className="h-8 w-8 text-gray-400 mb-2" />
-                <p className="text-sm font-medium text-gray-600">Mua để xem đầy đủ</p>
-                <p className="text-xs text-gray-400 mt-1">Trang {currentPage + 1} trở đi cần mua bản nhạc</p>
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
+                <div className="bg-black/50 rounded-2xl px-5 py-4 flex flex-col items-center gap-2 backdrop-blur-sm">
+                  <Lock className="h-7 w-7 text-white" />
+                  <p className="text-sm font-semibold text-white">Mua để xem đầy đủ</p>
+                  <p className="text-xs text-white/70">Trang {currentPage + 1} trở đi cần mua bản nhạc</p>
+                </div>
               </div>
             )}
           </div>

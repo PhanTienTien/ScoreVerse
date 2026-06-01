@@ -15,7 +15,7 @@ import com.scoreverse.identity.domain.UserEntity;
 import com.scoreverse.identity.domain.UserRole;
 import com.scoreverse.identity.domain.UserStatus;
 import com.scoreverse.identity.infrastructure.UserRepository;
-import com.scoreverse.media.application.MediaAsyncProcessor;
+import com.scoreverse.media.application.MediaJobExecutor;
 import com.scoreverse.media.infrastructure.MediaProcessingJobRepository;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -80,7 +80,7 @@ class MediaIntegrationTest {
     MediaAssetRepository mediaAssetRepository;
 
     @Autowired
-    MediaAsyncProcessor mediaAsyncProcessor;
+    MediaJobExecutor mediaJobExecutor;
 
     String adminAccessToken;
     UUID variantId;
@@ -168,7 +168,7 @@ class MediaIntegrationTest {
                 .findFirst()
                 .orElseThrow()
                 .getId();
-        mediaAsyncProcessor.runPdfPreviewJob(jobId);
+        mediaJobExecutor.runPdfPreviewJob(jobId);
 
         UUID previewAssetId = mediaAssetRepository.findAll().stream()
                 .filter(a -> a.getMediaType() == MediaType.PDF_PREVIEW_PAGE)

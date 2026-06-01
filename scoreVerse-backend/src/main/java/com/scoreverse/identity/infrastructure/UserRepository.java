@@ -14,4 +14,6 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
     boolean existsByEmail(String email);
 
     Page<UserEntity> findAllByOrderByCreatedAtDesc(Pageable pageable);
+
+    Page<UserEntity> findByEmailContainingIgnoreCaseOrderByCreatedAtDesc(String email, Pageable pageable);
 }

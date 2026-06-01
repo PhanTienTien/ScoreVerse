@@ -3,16 +3,22 @@ package com.scoreverse.identity.api;
 import com.scoreverse.common.exception.ApiException;
 import com.scoreverse.common.exception.ErrorCode;
 import com.scoreverse.common.web.PageResponse;
+import com.scoreverse.identity.api.dto.AdminUserSummary;
 import com.scoreverse.identity.api.dto.UserProfileResponse;
 import com.scoreverse.identity.domain.UserEntity;
 import com.scoreverse.identity.domain.UserRole;
 import com.scoreverse.identity.domain.UserStatus;
 import com.scoreverse.identity.infrastructure.UserRepository;
 import com.scoreverse.identity.security.SecurityContextHelper;
+import com.scoreverse.subscription.domain.SubscriptionEntity;
+import com.scoreverse.subscription.infrastructure.SubscriptionRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -31,25 +37,49 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminUserController {
 
     private final UserRepository userRepository;
+    private final SubscriptionRepository subscriptionRepository;
     private final SecurityContextHelper securityContextHelper;
 
-    public AdminUserController(UserRepository userRepository, SecurityContextHelper securityContextHelper) {
+    public AdminUserController(
+            UserRepository userRepository,
+            SubscriptionRepository subscriptionRepository,
+            SecurityContextHelper securityContextHelper
+    ) {
         this.userRepository = userRepository;
+        this.subscriptionRepository = subscriptionRepository;
         this.securityContextHelper = securityContextHelper;
     }
 
     @GetMapping
-    PageResponse<UserProfileResponse> listUsers(
+    PageResponse<AdminUserSummary> listUsers(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String q
     ) {
-        Page<UserEntity> result = userRepository.findAllByOrderByCreatedAtDesc(
-                PageRequest.of(page, Math.min(size, 100)));
-        return new PageResponse<>(
-                result.getContent().stream().map(UserProfileResponse::from).toList(),
-                result.getNumber(), result.getSize(),
-                result.getTotalElements(), result.getTotalPages()
-        );
+        var pageable = PageRequest.of(page, Math.min(size, 100));
+        Page<UserEntity> result = (q != null && !q.isBlank())
+                ? userRepository.findByEmailContainingIgnoreCaseOrderByCreatedAtDesc(q.trim(), pageable)
+                : userRepository.findAllByOrderByCreatedAtDesc(pageable);
+
+        List<UserProfileResponse> profiles = result.getContent().stream()
+                .map(UserProfileResponse::from).toList();
+
+        // Batch load latest subscription per user
+        List<UUID> userIds = result.getContent().stream().map(UserEntity::getId).toList();
+        Map<UUID, SubscriptionEntity> subByUser = subscriptionRepository.findByUserIdIn(userIds)
+                .stream()
+                .collect(Collectors.toMap(
+                        s -> s.getUser().getId(),
+                        s -> s,
+                        (existing, replacement) -> existing  // keep most recent (ORDER BY createdAt DESC)
+                ));
+
+        List<AdminUserSummary> items = profiles.stream()
+                .map(u -> AdminUserSummary.of(u, subByUser.get(u.id())))
+                .toList();
+
+        return new PageResponse<>(items, result.getNumber(), result.getSize(),
+                result.getTotalElements(), result.getTotalPages());
     }
 
     @PatchMapping("/{id}/status")

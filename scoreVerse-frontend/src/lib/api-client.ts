@@ -1,4 +1,5 @@
 import type {
+  AdminUserSummary,
   Cart,
   CartLine,
   CheckoutResponse,
@@ -354,8 +355,11 @@ export const adminApi = {
     request<OrderDetail>(`/api/v1/admin/orders/${id}/refund`, { method: "POST" }),
 
   // Users
-  listUsers: (page = 0, size = 20) =>
-    request<PageResponse<UserProfile>>(`/api/v1/admin/users?page=${page}&size=${size}`),
+  listUsers: (page = 0, size = 20, q?: string) => {
+    const qs = new URLSearchParams({ page: String(page), size: String(size) });
+    if (q) qs.set("q", q);
+    return request<PageResponse<AdminUserSummary>>(`/api/v1/admin/users?${qs}`);
+  },
 
   updateUserStatus: (id: string, status: "ACTIVE" | "DISABLED") =>
     request<UserProfile>(`/api/v1/admin/users/${id}/status`, {

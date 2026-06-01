@@ -15,6 +15,18 @@ export interface UserProfile {
   createdAt: string;
 }
 
+export interface AdminUserSummary {
+  id: string;
+  email: string;
+  role: "ADMIN" | "CUSTOMER";
+  status: "ACTIVE" | "DISABLED";
+  createdAt: string;
+  hasPro: boolean;
+  planName: string | null;
+  subscriptionStatus: string | null;
+  subscriptionEnd: string | null;
+}
+
 // ─── Catalog ─────────────────────────────────────────────────────────────────
 
 export type ProductType = "SHEET_MUSIC" | "AUDIO" | "BUNDLE" | "VIDEO_STUB" | "COURSE_STUB";

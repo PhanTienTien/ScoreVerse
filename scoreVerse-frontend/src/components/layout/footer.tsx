@@ -34,6 +34,7 @@ export function Footer() {
             <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">Công ty</h3>
             <ul className="mt-3 space-y-2">
               <li><Link href="/about" className="text-sm text-gray-600 hover:text-brand-700">Về chúng tôi</Link></li>
+              <li><Link href="/contact" className="text-sm text-gray-600 hover:text-brand-700">Liên hệ</Link></li>
             </ul>
           </div>
         </div>

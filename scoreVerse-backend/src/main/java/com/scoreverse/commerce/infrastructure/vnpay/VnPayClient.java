@@ -23,7 +23,10 @@ public class VnPayClient {
 
     public String buildPaymentUrl(String txnRef, long amountVnd, String orderInfo, String clientIp) {
         if (!properties.isConfigured()) {
-            throw new IllegalStateException("VNPay is not configured (VNPAY_TMN_CODE / VNPAY_HASH_SECRET)");
+            // Dev mode: simulate successful payment locally without VNPay
+            String serverBase = properties.getReturnUrl()
+                    .replaceAll("/api/v1/payments/vnpay/return$", "");
+            return serverBase + "/api/v1/payments/vnpay/dev-simulate?txnRef=" + txnRef;
         }
         Map<String, String> params = new LinkedHashMap<>();
         params.put("vnp_Version", properties.getVersion());

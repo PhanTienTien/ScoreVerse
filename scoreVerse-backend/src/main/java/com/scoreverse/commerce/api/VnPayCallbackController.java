@@ -24,6 +24,18 @@ public class VnPayCallbackController {
         this.paymentWebhookService = paymentWebhookService;
     }
 
+    @GetMapping("/dev-simulate")
+    ResponseEntity<Void> devSimulate(@RequestParam String txnRef) {
+        try {
+            String redirectUrl = paymentWebhookService.devSimulate(txnRef);
+            return ResponseEntity.status(HttpStatus.FOUND)
+                    .location(URI.create(redirectUrl))
+                    .build();
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
     @GetMapping("/return")
     ResponseEntity<Void> returnUrl(@RequestParam Map<String, String> params) {
         Map<String, String> vnpParams = filterVnpParams(params);

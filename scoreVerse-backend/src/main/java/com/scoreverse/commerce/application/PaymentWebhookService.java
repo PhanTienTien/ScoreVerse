@@ -85,6 +85,17 @@ public class PaymentWebhookService {
         return base + "?" + signatureService.buildQueryString(params);
     }
 
+    @Transactional
+    public String devSimulate(String txnRef) {
+        if (vnPayProperties.isConfigured()) {
+            throw new IllegalStateException("Dev simulate is only available when VNPay is not configured");
+        }
+        PaymentEntity payment = paymentRepository.findByGatewayTxnRef(txnRef)
+                .orElseThrow(() -> new IllegalArgumentException("Payment not found: " + txnRef));
+        orderService.markOrderPaid(payment.getOrder(), payment);
+        return buildFrontendRedirect(Map.of("vnp_ResponseCode", "00", "vnp_TxnRef", txnRef));
+    }
+
     private static Map<String, String> response(String code, String message) {
         return Map.of("RspCode", code, "Message", message);
     }

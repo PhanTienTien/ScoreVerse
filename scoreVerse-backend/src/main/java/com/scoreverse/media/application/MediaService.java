@@ -27,6 +27,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
@@ -121,7 +123,15 @@ public class MediaService {
             job.setStatus(MediaJobStatus.QUEUED);
             job.setCreatedAt(Instant.now());
             jobRepository.save(job);
-            mediaAsyncProcessor.processPdfPreviewJob(job.getId());
+            // Schedule async processing AFTER the transaction commits so the
+            // job record is visible to the async thread's own transaction.
+            UUID jobId = job.getId();
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    mediaAsyncProcessor.processPdfPreviewJob(jobId);
+                }
+            });
         }
 
         return MediaAssetResponse.from(asset);

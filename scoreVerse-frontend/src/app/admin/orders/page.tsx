@@ -1,0 +1,198 @@
+"use client";
+
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { Search, RefreshCcw, AlertTriangle } from "lucide-react";
+import { commerceApi, adminApi } from "@/lib/api-client";
+import { formatPrice, formatDateTime, orderStatusLabel } from "@/lib/utils";
+import type { OrderDetail } from "@/lib/types";
+
+const STATUS_BADGE: Record<string, string> = {
+  PENDING: "badge-yellow",
+  PAID: "badge-green",
+  FAILED: "badge-red",
+  CANCELLED: "badge-gray",
+  REFUNDED: "badge-purple",
+};
+
+export default function AdminOrdersPage() {
+  const [orderId, setOrderId] = useState("");
+  const [order, setOrder] = useState<OrderDetail | null>(null);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+  const [refundError, setRefundError] = useState<string | null>(null);
+  const [refunded, setRefunded] = useState(false);
+
+  const lookupMut = useMutation({
+    mutationFn: () => commerceApi.getOrder(orderId.trim()),
+    onSuccess: (data) => {
+      setOrder(data);
+      setLookupError(null);
+      setRefundError(null);
+      setRefunded(false);
+    },
+    onError: (err: any) => {
+      setOrder(null);
+      setLookupError(err.message ?? "Không tìm thấy đơn hàng");
+    },
+  });
+
+  const refundMut = useMutation({
+    mutationFn: () => adminApi.refundOrder(order!.id),
+    onSuccess: (data) => {
+      setOrder(data);
+      setRefunded(true);
+      setRefundError(null);
+    },
+    onError: (err: any) => setRefundError(err.message ?? "Lỗi khi hoàn tiền"),
+  });
+
+  return (
+    <div className="p-8 max-w-3xl">
+      <h1 className="text-2xl font-bold text-gray-900 mb-2">Quản lý đơn hàng</h1>
+      <p className="text-sm text-gray-500 mb-8">
+        Tra cứu đơn hàng theo ID (UUID) để xem chi tiết và xử lý hoàn tiền.
+      </p>
+
+      {/* Lookup form */}
+      <div className="card p-6 mb-6">
+        <label className="label">Order ID (UUID)</label>
+        <div className="flex gap-3 mt-1">
+          <input
+            className="input flex-1 font-mono text-sm"
+            value={orderId}
+            onChange={(e) => setOrderId(e.target.value)}
+            placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && orderId.trim()) lookupMut.mutate();
+            }}
+          />
+          <button
+            onClick={() => lookupMut.mutate()}
+            disabled={!orderId.trim() || lookupMut.isPending}
+            className="btn-primary gap-2"
+          >
+            {lookupMut.isPending ? (
+              <RefreshCcw className="h-4 w-4 animate-spin" />
+            ) : (
+              <Search className="h-4 w-4" />
+            )}
+            Tra cứu
+          </button>
+        </div>
+        {lookupError && (
+          <p className="text-sm text-red-600 mt-2">{lookupError}</p>
+        )}
+      </div>
+
+      {/* Order detail */}
+      {order && (
+        <div className="card p-6 space-y-5">
+          <div className="flex items-start justify-between flex-wrap gap-3">
+            <div>
+              <p className="text-xs text-gray-400 font-mono mb-1">{order.orderNumber}</p>
+              <p className="text-xs text-gray-400 font-mono">{order.id}</p>
+            </div>
+            <span className={`badge ${STATUS_BADGE[order.status] ?? "badge-gray"}`}>
+              {orderStatusLabel(order.status)}
+            </span>
+          </div>
+
+          <dl className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
+            <div>
+              <dt className="text-xs text-gray-400 mb-0.5">Loại đơn</dt>
+              <dd className="text-gray-900">{order.orderType}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-gray-400 mb-0.5">Tổng tiền</dt>
+              <dd className="font-semibold text-gray-900">
+                {formatPrice(order.totalAmount, order.currency)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-gray-400 mb-0.5">Ngày tạo</dt>
+              <dd className="text-gray-900">{formatDateTime(order.createdAt)}</dd>
+            </div>
+            {order.paidAt && (
+              <div>
+                <dt className="text-xs text-gray-400 mb-0.5">Ngày thanh toán</dt>
+                <dd className="text-gray-900">{formatDateTime(order.paidAt)}</dd>
+              </div>
+            )}
+            {order.gateway && (
+              <div>
+                <dt className="text-xs text-gray-400 mb-0.5">Cổng thanh toán</dt>
+                <dd className="text-gray-900">{order.gateway}</dd>
+              </div>
+            )}
+          </dl>
+
+          {/* Items */}
+          {order.items.length > 0 && (
+            <div>
+              <h3 className="text-sm font-semibold text-gray-700 mb-2">Sản phẩm</h3>
+              <div className="space-y-1.5">
+                {order.items.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2 text-sm"
+                  >
+                    <div className="min-w-0 mr-3">
+                      <p className="font-medium text-gray-900 truncate">{item.productTitle}</p>
+                      <p className="text-xs text-gray-500">{item.variantTitle} × {item.quantity}</p>
+                    </div>
+                    <span className="text-gray-700 shrink-0">
+                      {formatPrice(item.unitPrice, order.currency)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Refund section */}
+          {order.status === "PAID" && !refunded && (
+            <div className="border-t border-gray-100 pt-4">
+              <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4">
+                <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+                <div className="text-sm">
+                  <p className="font-medium text-amber-800">Xác nhận hoàn tiền</p>
+                  <p className="text-amber-700 mt-0.5">
+                    Thao tác này sẽ thu hồi quyền truy cập của người dùng với các sản phẩm trong
+                    đơn hàng này. Không thể hoàn tác.
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => refundMut.mutate()}
+                disabled={refundMut.isPending}
+                className="btn-danger gap-2"
+              >
+                <RefreshCcw
+                  className={`h-4 w-4 ${refundMut.isPending ? "animate-spin" : ""}`}
+                />
+                {refundMut.isPending ? "Đang xử lý..." : "Xác nhận hoàn tiền"}
+              </button>
+              {refundError && (
+                <p className="text-sm text-red-600 mt-2">{refundError}</p>
+              )}
+            </div>
+          )}
+
+          {refunded && (
+            <div className="border-t border-gray-100 pt-4">
+              <p className="text-sm text-green-700 bg-green-50 rounded-lg px-4 py-3">
+                Đơn hàng đã được hoàn tiền thành công. Quyền truy cập đã bị thu hồi.
+              </p>
+            </div>
+          )}
+
+          {order.status === "REFUNDED" && !refunded && (
+            <div className="border-t border-gray-100 pt-4">
+              <p className="text-sm text-gray-500">Đơn hàng này đã được hoàn tiền trước đó.</p>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

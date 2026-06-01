@@ -3,6 +3,10 @@ import type {
   CartLine,
   CheckoutResponse,
   CmsPage,
+  CreateCmsPageRequest,
+  CreateProductRequest,
+  CreateVariantRequest,
+  MediaAsset,
   OrderDetail,
   OrderSummary,
   PageResponse,
@@ -12,6 +16,9 @@ import type {
   SubscriptionPlan,
   SubscriptionStatus_,
   TokenResponse,
+  UpdateCmsPageRequest,
+  UpdateProductRequest,
+  UpdateVariantRequest,
   UserProfile,
   Variant,
   WishlistItem,
@@ -254,6 +261,84 @@ export const mediaUrl = {
 
 export const cmsApi = {
   getPage: (slug: string) => request<CmsPage>(`/api/v1/cms/pages/${slug}`),
+};
+
+// ─── Admin ───────────────────────────────────────────────────────────────────
+
+async function uploadFile<T>(path: string, formData: FormData): Promise<T> {
+  const access = tokenStorage.getAccess();
+  const headers: Record<string, string> = {};
+  if (access) headers["Authorization"] = `Bearer ${access}`;
+  const res = await fetch(`${BASE}${path}`, { method: "POST", headers, body: formData });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ code: "UPLOAD_FAILED", message: res.statusText }));
+    throw new ApiClientError(err.code ?? "UPLOAD_FAILED", err.message ?? res.statusText, res.status);
+  }
+  return res.json();
+}
+
+export const adminApi = {
+  // Products
+  getProduct: (id: string) =>
+    request<ProductDetail>(`/api/v1/admin/products/${id}`),
+
+  createProduct: (data: CreateProductRequest) =>
+    request<ProductDetail>("/api/v1/admin/products", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  updateProduct: (id: string, data: UpdateProductRequest) =>
+    request<ProductDetail>(`/api/v1/admin/products/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+
+  publishProduct: (id: string) =>
+    request<ProductDetail>(`/api/v1/admin/products/${id}/publish`, { method: "POST" }),
+
+  unpublishProduct: (id: string) =>
+    request<ProductDetail>(`/api/v1/admin/products/${id}/unpublish`, { method: "POST" }),
+
+  // Variants
+  createVariant: (productId: string, data: CreateVariantRequest) =>
+    request<Variant>(`/api/v1/admin/products/${productId}/variants`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  updateVariant: (variantId: string, data: UpdateVariantRequest) =>
+    request<Variant>(`/api/v1/admin/variants/${variantId}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+
+  // Media
+  uploadMedia: (variantId: string, mediaType: string, file: File): Promise<MediaAsset> => {
+    const fd = new FormData();
+    fd.append("mediaType", mediaType);
+    fd.append("file", file);
+    return uploadFile<MediaAsset>(`/api/v1/admin/variants/${variantId}/media/upload`, fd);
+  },
+
+  // Orders
+  refundOrder: (id: string) =>
+    request<OrderDetail>(`/api/v1/admin/orders/${id}/refund`, { method: "POST" }),
+
+  // CMS
+  listCmsPages: () => request<CmsPage[]>("/api/v1/admin/cms/pages"),
+
+  createCmsPage: (data: CreateCmsPageRequest) =>
+    request<CmsPage>("/api/v1/admin/cms/pages", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  updateCmsPage: (id: string, data: UpdateCmsPageRequest) =>
+    request<CmsPage>(`/api/v1/admin/cms/pages/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
 };
 
 export { ApiClientError };

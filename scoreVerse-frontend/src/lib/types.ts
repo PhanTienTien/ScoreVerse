@@ -193,6 +193,62 @@ export interface CmsPage {
   updatedAt: string;
 }
 
+// ─── Admin Request Types ──────────────────────────────────────────────────────
+
+export interface CreateProductRequest {
+  title: string;
+  description?: string;
+  productType: ProductType;
+  slug?: string;
+  previewEnabled?: boolean;
+  tags?: string[];
+}
+
+export interface UpdateProductRequest {
+  title?: string;
+  description?: string;
+  slug?: string;
+  previewEnabled?: boolean;
+  visibility?: "PUBLIC" | "HIDDEN";
+  tags?: string[];
+}
+
+export interface CreateVariantRequest {
+  sku: string;
+  title: string;
+  priceAmount: number;
+  instrument?: string;
+  genre?: string;
+  difficulty?: string;
+  musicalKey?: string;
+  sortOrder?: number;
+}
+
+export interface UpdateVariantRequest {
+  title?: string;
+  priceAmount?: number;
+  instrument?: string;
+  genre?: string;
+  difficulty?: string;
+  musicalKey?: string;
+  sortOrder?: number;
+}
+
+export interface CreateCmsPageRequest {
+  slug: string;
+  pageType: "ABOUT" | "BLOG" | "LANDING";
+  title: string;
+  body?: string;
+}
+
+export interface UpdateCmsPageRequest {
+  slug?: string;
+  pageType?: "ABOUT" | "BLOG" | "LANDING";
+  title?: string;
+  body?: string;
+  published?: boolean;
+}
+
 // ─── Error ───────────────────────────────────────────────────────────────────
 
 export interface ApiError {

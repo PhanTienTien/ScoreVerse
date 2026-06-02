@@ -7,6 +7,7 @@ import type {
   CreateCmsPageRequest,
   CreateProductRequest,
   CreateVariantRequest,
+  DashboardStats,
   MediaAsset,
   OrderDetail,
   OrderSummary,
@@ -186,6 +187,9 @@ export const catalogApi = {
   getProduct: (slug: string) =>
     request<ProductDetail>(`/api/v1/products/${slug}`),
 
+  recordView: (slug: string) =>
+    fetch(`${BASE}/api/v1/products/${slug}/view`, { method: "POST" }).catch(() => {}),
+
   getVariant: (slug: string, sku: string) =>
     request<Variant>(`/api/v1/products/${slug}/variants/${sku}`),
 };
@@ -356,6 +360,9 @@ export const adminApi = {
     request<void>(`/api/v1/admin/cms/pages/${id}`, { method: "DELETE" }),
 
   // Orders
+  getDashboardStats: () =>
+    request<DashboardStats>(`/api/v1/admin/dashboard/stats`),
+
   listAllOrders: (page = 0, size = 20, orderType?: string, status?: string, from?: string, to?: string) => {
     const qs = new URLSearchParams({ page: String(page), size: String(size) });
     if (orderType) qs.set("orderType", orderType);

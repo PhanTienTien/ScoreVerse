@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useState } from "react";
+import { use, useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { ShoppingCart, Download, Music, Tag, ChevronDown, ChevronUp, Crown } from "lucide-react";
@@ -28,6 +28,9 @@ export default function ProductDetailPage({ params }: Props) {
     queryKey: ["product", slug],
     queryFn: () => catalogApi.getProduct(slug),
   });
+
+  // Fire-and-forget view tracking
+  useEffect(() => { catalogApi.recordView(slug); }, [slug]);
 
   const { data: subscription } = useQuery({
     queryKey: ["my-subscription"],

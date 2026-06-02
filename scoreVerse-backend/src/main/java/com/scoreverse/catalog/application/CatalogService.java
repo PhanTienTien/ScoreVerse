@@ -438,6 +438,13 @@ public class CatalogService {
         storageKeys.forEach(key -> { try { objectStorage.delete(key); } catch (Exception ignored) {} });
     }
 
+    @Transactional
+    public void recordProductView(String slug) {
+        productRepository.findBySlug(slug)
+                .filter(p -> p.getStatus() == ProductStatus.PUBLISHED)
+                .ifPresent(p -> productSearchRepository.recordView(p.getId()));
+    }
+
     private ProductEntity requireProduct(UUID id) {
         return productRepository.findById(id).orElseThrow(() -> notFound("Product not found"));
     }

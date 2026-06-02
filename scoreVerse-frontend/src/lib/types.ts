@@ -220,6 +220,32 @@ export interface CmsPage {
   updatedAt: string;
 }
 
+// ─── Dashboard ───────────────────────────────────────────────────────────────
+
+export interface MonthlyRevenue {
+  month: string;
+  purchaseCount: number;
+  productRevenue: number;
+  subscriptionRevenue: number;
+}
+
+export interface TopProduct {
+  title: string;
+  slug: string;
+  count: number;
+  revenue: number | null;
+}
+
+export interface DashboardStats {
+  totalPublishedProducts: number;
+  totalPaidOrders: number;
+  totalProductRevenue: number;
+  totalSubscriptionRevenue: number;
+  monthlyRevenue: MonthlyRevenue[];
+  topSellingProducts: TopProduct[];
+  topViewedProducts: TopProduct[];
+}
+
 // ─── Admin Request Types ──────────────────────────────────────────────────────
 
 export interface CreateProductRequest {

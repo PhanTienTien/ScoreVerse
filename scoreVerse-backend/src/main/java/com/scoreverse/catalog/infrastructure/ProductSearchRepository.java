@@ -189,6 +189,14 @@ public class ProductSearchRepository {
         return count.longValue() > 0;
     }
 
+    public void recordView(java.util.UUID productId) {
+        entityManager.createNativeQuery(
+                "INSERT INTO product_view_events(id, product_id, viewed_at) " +
+                "VALUES (gen_random_uuid(), :productId, NOW())")
+                .setParameter("productId", productId)
+                .executeUpdate();
+    }
+
     public void refreshSearchVector(java.util.UUID productId) {
         entityManager.createNativeQuery("""
                         UPDATE products p

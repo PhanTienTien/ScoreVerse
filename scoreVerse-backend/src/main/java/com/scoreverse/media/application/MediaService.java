@@ -17,6 +17,9 @@ import com.scoreverse.media.infrastructure.MediaProcessingJobRepository;
 import com.scoreverse.media.storage.MediaStorageProperties;
 import com.scoreverse.media.storage.ObjectStorage;
 import com.scoreverse.media.storage.StorageKeyFactory;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.NoResultException;
+import jakarta.persistence.PersistenceContext;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.Instant;
@@ -53,6 +56,9 @@ public class MediaService {
     private final AccessDecisionService accessDecisionService;
     private final MediaContentDelivery mediaContentDelivery;
     private final PdfDownloadWatermarkService pdfDownloadWatermarkService;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     public MediaService(
             ProductVariantRepository variantRepository,
@@ -221,8 +227,9 @@ public class MediaService {
             throw forbidden("Download not allowed");
         }
         String userEmail = accessDecisionService.currentEmailOrNull();
+        String orderNumber = lookupOrderNumber(userId, variantId);
         try (InputStream pdfStream = objectStorage.open(asset.getStorageKey())) {
-            byte[] watermarked = pdfDownloadWatermarkService.applyUserWatermark(pdfStream, userEmail);
+            byte[] watermarked = pdfDownloadWatermarkService.applyUserWatermark(pdfStream, userEmail, orderNumber);
             return ResponseEntity.ok()
                     .contentType(org.springframework.http.MediaType.APPLICATION_PDF)
                     .contentLength(watermarked.length)
@@ -245,8 +252,10 @@ public class MediaService {
             throw new ApiException(ErrorCode.BAD_REQUEST, HttpStatus.BAD_REQUEST, "Asset is not ready");
         }
         String userEmail = accessDecisionService.currentEmailOrNull();
+        UUID variantId = asset.getVariant() != null ? asset.getVariant().getId() : null;
+        String orderNumber = lookupOrderNumber(userId, variantId);
         try (InputStream pdfStream = objectStorage.open(asset.getStorageKey())) {
-            byte[] watermarked = pdfDownloadWatermarkService.applyUserWatermark(pdfStream, userEmail);
+            byte[] watermarked = pdfDownloadWatermarkService.applyUserWatermark(pdfStream, userEmail, orderNumber);
             return ResponseEntity.ok()
                     .contentType(org.springframework.http.MediaType.APPLICATION_PDF)
                     .contentLength(watermarked.length)
@@ -254,6 +263,29 @@ public class MediaService {
                     .body(watermarked);
         } catch (IOException e) {
             throw new ApiException(ErrorCode.PROCESSING_ERROR, HttpStatus.INTERNAL_SERVER_ERROR, "Failed to process PDF for download");
+        }
+    }
+
+    private String lookupOrderNumber(UUID userId, UUID variantId) {
+        if (userId == null || variantId == null) return null;
+        try {
+            Object result = entityManager.createNativeQuery(
+                    "SELECT o.order_number FROM entitlements e " +
+                    "JOIN orders o ON o.id = e.source_id " +
+                    "WHERE e.user_id = :userId " +
+                    "AND e.resource_id = :variantId " +
+                    "AND e.source_type = 'ORDER' " +
+                    "AND e.revoked_at IS NULL " +
+                    "ORDER BY e.created_at DESC " +
+                    "LIMIT 1")
+                    .setParameter("userId", userId)
+                    .setParameter("variantId", variantId)
+                    .getSingleResult();
+            return result != null ? result.toString() : null;
+        } catch (NoResultException e) {
+            return null;
+        } catch (Exception e) {
+            return null;
         }
     }
 

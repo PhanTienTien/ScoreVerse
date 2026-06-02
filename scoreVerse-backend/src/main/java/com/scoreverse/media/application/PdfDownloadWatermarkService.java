@@ -19,38 +19,79 @@ import org.springframework.stereotype.Component;
 @Component
 public class PdfDownloadWatermarkService {
 
-    private static final float WATERMARK_FONT_SIZE = 32f;
-    private static final float WATERMARK_ALPHA = 0.20f;
-    private static final double WATERMARK_ANGLE_RADIANS = Math.toRadians(45);
+    private static final float WM_EMAIL_SIZE  = 14f;
+    private static final float WM_ORDER_SIZE  = 11f;
+    private static final float WM_ALPHA       = 0.12f;
+    private static final float FOOTER_SIZE    = 7f;
+    private static final float FOOTER_ALPHA   = 0.40f;
+    private static final double ANGLE         = Math.toRadians(45);
 
-    public byte[] applyUserWatermark(InputStream pdfStream, String userEmail) throws IOException {
+    public byte[] applyUserWatermark(InputStream pdfStream,
+                                     String userEmail,
+                                     String orderNumber) throws IOException {
         byte[] pdfBytes = pdfStream.readAllBytes();
         try (PDDocument document = Loader.loadPDF(pdfBytes)) {
-            PDType1Font font = new PDType1Font(Standard14Fonts.FontName.HELVETICA_OBLIQUE);
-            String watermarkText = sanitize(userEmail);
+            PDType1Font oblique = new PDType1Font(Standard14Fonts.FontName.HELVETICA_OBLIQUE);
+            PDType1Font regular = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
 
-            PDExtendedGraphicsState transparentState = new PDExtendedGraphicsState();
-            transparentState.setNonStrokingAlphaConstant(WATERMARK_ALPHA);
+            String emailText = sanitize(userEmail);
+            String orderText = (orderNumber != null && !orderNumber.isBlank())
+                    ? "#" + orderNumber : null;
 
-            float textWidth = font.getStringWidth(watermarkText) / 1000f * WATERMARK_FONT_SIZE;
-            double cos = Math.cos(WATERMARK_ANGLE_RADIANS);
-            double sin = Math.sin(WATERMARK_ANGLE_RADIANS);
+            PDExtendedGraphicsState wmState = new PDExtendedGraphicsState();
+            wmState.setNonStrokingAlphaConstant(WM_ALPHA);
+
+            PDExtendedGraphicsState footerState = new PDExtendedGraphicsState();
+            footerState.setNonStrokingAlphaConstant(FOOTER_ALPHA);
+
+            double cos = Math.cos(ANGLE);
+            double sin = Math.sin(ANGLE);
+            float emailWidth = oblique.getStringWidth(emailText) / 1000f * WM_EMAIL_SIZE;
 
             for (PDPage page : document.getPages()) {
                 PDRectangle box = page.getMediaBox();
-                float cx = box.getWidth() / 2f;
+                float cx = box.getWidth()  / 2f;
                 float cy = box.getHeight() / 2f;
-                float tx = (float) (cx - textWidth / 2f * cos);
-                float ty = (float) (cy - textWidth / 2f * sin);
+
+                // Anchor: center of email text on page
+                float tx = (float) (cx - emailWidth / 2f * cos);
+                float ty = (float) (cy - emailWidth / 2f * sin);
 
                 try (PDPageContentStream cs = new PDPageContentStream(
                         document, page, AppendMode.APPEND, true, true)) {
-                    cs.setGraphicsStateParameters(transparentState);
+
+                    cs.setGraphicsStateParameters(wmState);
                     cs.setNonStrokingColor(Color.DARK_GRAY);
+
+                    // Line 1 — email
                     cs.beginText();
-                    cs.setFont(font, WATERMARK_FONT_SIZE);
-                    cs.setTextMatrix(Matrix.getRotateInstance(WATERMARK_ANGLE_RADIANS, tx, ty));
-                    cs.showText(watermarkText);
+                    cs.setFont(oblique, WM_EMAIL_SIZE);
+                    cs.setTextMatrix(Matrix.getRotateInstance(ANGLE, tx, ty));
+                    cs.showText(emailText);
+                    cs.endText();
+
+                    // Line 2 — order number (offset perpendicular to text direction)
+                    if (orderText != null) {
+                        float spacing = WM_EMAIL_SIZE + 5f;
+                        float tx2 = tx + (float) (spacing * sin);
+                        float ty2 = ty - (float) (spacing * cos);
+                        cs.beginText();
+                        cs.setFont(oblique, WM_ORDER_SIZE);
+                        cs.setTextMatrix(Matrix.getRotateInstance(ANGLE, tx2, ty2));
+                        cs.showText(orderText);
+                        cs.endText();
+                    }
+
+                    // Footer — centered at bottom of page
+                    cs.setGraphicsStateParameters(footerState);
+                    cs.setNonStrokingColor(Color.DARK_GRAY);
+                    String footer = "© ScoreVerse.vn";
+                    float footerW = regular.getStringWidth(footer) / 1000f * FOOTER_SIZE;
+                    float footerX = (box.getWidth() - footerW) / 2f;
+                    cs.beginText();
+                    cs.setFont(regular, FOOTER_SIZE);
+                    cs.newLineAtOffset(footerX, 10f);
+                    cs.showText(footer);
                     cs.endText();
                 }
             }
@@ -62,9 +103,7 @@ public class PdfDownloadWatermarkService {
     }
 
     private static String sanitize(String email) {
-        if (email == null || email.isBlank()) {
-            return "ScoreVerse";
-        }
+        if (email == null || email.isBlank()) return "ScoreVerse";
         return email.length() > 50 ? email.substring(0, 47) + "..." : email;
     }
 }

@@ -84,6 +84,7 @@ public class CatalogService {
         product.setStatus(ProductStatus.DRAFT);
         product.setVisibility(ProductVisibility.PUBLIC);
         product.setPreviewEnabled(request.previewEnabled() == null || request.previewEnabled());
+        product.setLiturgicalPosition(request.liturgicalPosition());
         product.setCreatedAt(now);
         product.setUpdatedAt(now);
         productRepository.save(product);
@@ -109,6 +110,9 @@ public class CatalogService {
         }
         if (request.visibility() != null) {
             product.setVisibility(request.visibility());
+        }
+        if (request.liturgicalPosition() != null) {
+            product.setLiturgicalPosition(request.liturgicalPosition().isBlank() ? null : request.liturgicalPosition().trim());
         }
         product.setUpdatedAt(Instant.now());
         productRepository.save(product);
@@ -300,7 +304,8 @@ public class CatalogService {
         UUID firstVariantId = variants.isEmpty() ? null : variants.get(0).getId();
         return new ProductSummaryResponse(
                 product.getId(), product.getSlug(), product.getTitle(), product.getDescription(),
-                product.getProductType(), product.isPreviewEnabled(), loadTagNames(product.getId()),
+                product.getProductType(), product.isPreviewEnabled(), product.getLiturgicalPosition(),
+                loadTagNames(product.getId()),
                 minPrice, variants.isEmpty() ? null : "VND",
                 resolveThumbnailUrl(product.getId()), firstVariantId,
                 null, null, null
@@ -313,7 +318,8 @@ public class CatalogService {
         UUID firstVariantId = variants.isEmpty() ? null : variants.get(0).getId();
         return new ProductSummaryResponse(
                 product.getId(), product.getSlug(), product.getTitle(), product.getDescription(),
-                product.getProductType(), product.isPreviewEnabled(), loadTagNames(product.getId()),
+                product.getProductType(), product.isPreviewEnabled(), product.getLiturgicalPosition(),
+                loadTagNames(product.getId()),
                 minPrice, variants.isEmpty() ? null : "VND",
                 resolveThumbnailUrl(product.getId()), firstVariantId,
                 product.getStatus(), product.getVisibility(), product.getUpdatedAt()

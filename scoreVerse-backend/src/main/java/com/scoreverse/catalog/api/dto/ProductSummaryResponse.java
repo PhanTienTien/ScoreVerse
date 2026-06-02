@@ -16,6 +16,7 @@ public record ProductSummaryResponse(
         String description,
         ProductType productType,
         boolean previewEnabled,
+        String liturgicalPosition,
         List<String> tags,
         Long minPriceAmount,
         String currency,

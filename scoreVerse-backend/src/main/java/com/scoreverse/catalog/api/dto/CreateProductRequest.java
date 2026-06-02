@@ -12,6 +12,7 @@ public record CreateProductRequest(
         @NotNull ProductType productType,
         @Size(max = 255) String slug,
         Boolean previewEnabled,
-        List<@NotBlank @Size(max = 128) String> tags
+        List<@NotBlank @Size(max = 128) String> tags,
+        @Size(max = 255) String liturgicalPosition
 ) {
 }

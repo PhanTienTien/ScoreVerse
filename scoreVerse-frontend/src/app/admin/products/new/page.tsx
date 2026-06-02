@@ -34,6 +34,7 @@ export default function NewProductPage() {
     productType: "SHEET_MUSIC" as ProductType,
     previewEnabled: true,
     tags: "",
+    liturgicalPosition: "",
   });
   const [slugTouched, setSlugTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +54,7 @@ export default function NewProductPage() {
           .split(",")
           .map((t) => t.trim())
           .filter(Boolean),
+        liturgicalPosition: form.liturgicalPosition.trim() || undefined,
       }),
     onSuccess: (product) => router.push(`/admin/products/${product.id}`),
     onError: (err: any) => setError(err.message ?? "Lỗi không xác định"),
@@ -133,6 +135,16 @@ export default function NewProductPage() {
             value={form.tags}
             onChange={(e) => setField("tags", e.target.value)}
             placeholder="chopin, nocturne, piano (cách nhau bằng dấu phẩy)"
+          />
+        </div>
+
+        <div>
+          <label className="label">Vị trí Phụng vụ</label>
+          <input
+            className="input"
+            value={form.liturgicalPosition}
+            onChange={(e) => setField("liturgicalPosition", e.target.value)}
+            placeholder="Ví dụ: Nhập lễ, Dâng lễ, Hiệp lễ, Kết lễ..."
           />
         </div>
 

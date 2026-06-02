@@ -117,6 +117,7 @@ export default function AdminProductsPage() {
               <th className="px-4 py-3 text-left font-medium text-gray-500">Tiêu đề / Slug</th>
               <th className="px-4 py-3 text-left font-medium text-gray-500">Trạng thái</th>
               <th className="px-4 py-3 text-left font-medium text-gray-500">Loại</th>
+              <th className="px-4 py-3 text-left font-medium text-gray-500">Vị trí Phụng vụ</th>
               <th className="px-4 py-3 text-left font-medium text-gray-500">Giá từ</th>
               <th className="px-4 py-3 text-left font-medium text-gray-500">Cập nhật</th>
               <th className="px-4 py-3 text-right font-medium text-gray-500">Thao tác</th>
@@ -138,6 +139,11 @@ export default function AdminProductsPage() {
                   </td>
                   <td className="px-4 py-3">
                     <span className="badge badge-gray">{product.productType}</span>
+                  </td>
+                  <td className="px-4 py-3 text-gray-700">
+                    {product.liturgicalPosition
+                      ? <span>{product.liturgicalPosition}</span>
+                      : <span className="text-gray-400 text-xs">—</span>}
                   </td>
                   <td className="px-4 py-3 font-medium text-gray-900">
                     {product.minPriceAmount != null

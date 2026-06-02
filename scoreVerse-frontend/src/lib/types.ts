@@ -69,6 +69,7 @@ export interface ProductSummary {
   description: string | null;
   productType: ProductType;
   previewEnabled: boolean;
+  liturgicalPosition: string | null;
   tags: string[];
   minPriceAmount: number | null;
   currency: string | null;
@@ -228,6 +229,7 @@ export interface CreateProductRequest {
   slug?: string;
   previewEnabled?: boolean;
   tags?: string[];
+  liturgicalPosition?: string;
 }
 
 export interface UpdateProductRequest {
@@ -237,6 +239,7 @@ export interface UpdateProductRequest {
   previewEnabled?: boolean;
   visibility?: "PUBLIC" | "HIDDEN";
   tags?: string[];
+  liturgicalPosition?: string;
 }
 
 export interface CreateVariantRequest {

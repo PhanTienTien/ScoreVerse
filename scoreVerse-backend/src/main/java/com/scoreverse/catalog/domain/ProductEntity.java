@@ -39,6 +39,9 @@ public class ProductEntity {
     @Column(name = "preview_enabled", nullable = false)
     private boolean previewEnabled;
 
+    @Column(name = "liturgical_position", length = 255)
+    private String liturgicalPosition;
+
     @Column(name = "search_vector", insertable = false, updatable = false, columnDefinition = "tsvector")
     private String searchVector;
 
@@ -113,6 +116,14 @@ public class ProductEntity {
 
     public void setPreviewEnabled(boolean previewEnabled) {
         this.previewEnabled = previewEnabled;
+    }
+
+    public String getLiturgicalPosition() {
+        return liturgicalPosition;
+    }
+
+    public void setLiturgicalPosition(String liturgicalPosition) {
+        this.liturgicalPosition = liturgicalPosition;
     }
 
     public Instant getCreatedAt() {

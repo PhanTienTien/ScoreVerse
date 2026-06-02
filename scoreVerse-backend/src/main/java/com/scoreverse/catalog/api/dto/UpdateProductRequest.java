@@ -10,6 +10,7 @@ public record UpdateProductRequest(
         @Size(max = 255) String slug,
         Boolean previewEnabled,
         ProductVisibility visibility,
-        List<@Size(max = 128) String> tags
+        List<@Size(max = 128) String> tags,
+        @Size(max = 255) String liturgicalPosition
 ) {
 }

@@ -75,7 +75,7 @@ export default function AdminProductDetailPage() {
   const [editForm, setEditForm] = useState({
     title: "", description: "", slug: "",
     visibility: "PUBLIC" as "PUBLIC" | "HIDDEN",
-    previewEnabled: true, tags: "",
+    previewEnabled: true, tags: "", liturgicalPosition: "",
   });
 
   function startEdit() {
@@ -87,6 +87,7 @@ export default function AdminProductDetailPage() {
       visibility: product.visibility,
       previewEnabled: product.previewEnabled,
       tags: product.tags.join(", "),
+      liturgicalPosition: product.liturgicalPosition ?? "",
     });
     setEditing(true);
   }
@@ -100,6 +101,7 @@ export default function AdminProductDetailPage() {
         visibility: editForm.visibility,
         previewEnabled: editForm.previewEnabled,
         tags: editForm.tags.split(",").map((t) => t.trim()).filter(Boolean),
+        liturgicalPosition: editForm.liturgicalPosition.trim() || "",
       },
       { onSuccess: () => setEditing(false) }
     );
@@ -238,6 +240,12 @@ export default function AdminProductDetailPage() {
                   placeholder="tag1, tag2, tag3" />
               </div>
             </div>
+            <div>
+              <label className="label">Vị trí Phụng vụ</label>
+              <input className="input" value={editForm.liturgicalPosition}
+                onChange={(e) => setEditForm((f) => ({ ...f, liturgicalPosition: e.target.value }))}
+                placeholder="Ví dụ: Nhập lễ, Dâng lễ, Hiệp lễ, Kết lễ..." />
+            </div>
             <div className="flex items-center gap-3">
               <input type="checkbox" id="previewEdit" checked={editForm.previewEnabled}
                 onChange={(e) => setEditForm((f) => ({ ...f, previewEnabled: e.target.checked }))}
@@ -253,6 +261,7 @@ export default function AdminProductDetailPage() {
             <InfoRow label="Loại" value={product.productType} />
             <InfoRow label="Hiển thị" value={product.visibility} />
             <InfoRow label="Preview" value={product.previewEnabled ? "Bật" : "Tắt"} />
+            <InfoRow label="Vị trí Phụng vụ" value={product.liturgicalPosition ?? "—"} />
             <InfoRow label="Tags" value={product.tags.length ? product.tags.join(", ") : "—"} span />
           </dl>
         )}

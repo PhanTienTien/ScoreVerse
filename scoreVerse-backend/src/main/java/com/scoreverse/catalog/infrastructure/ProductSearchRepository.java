@@ -155,6 +155,22 @@ public class ProductSearchRepository {
         return new PageImpl<>(content, pageable, total);
     }
 
+    @SuppressWarnings("unchecked")
+    public List<String> getStorageKeysForProduct(java.util.UUID productId) {
+        return entityManager.createNativeQuery(
+                "SELECT storage_key FROM media_assets WHERE product_id = :productId")
+                .setParameter("productId", productId)
+                .getResultList();
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<String> getStorageKeysForVariant(java.util.UUID variantId) {
+        return entityManager.createNativeQuery(
+                "SELECT storage_key FROM media_assets WHERE variant_id = :variantId")
+                .setParameter("variantId", variantId)
+                .getResultList();
+    }
+
     public boolean productHasOrderItems(java.util.UUID productId) {
         Number count = (Number) entityManager.createNativeQuery(
                 "SELECT COUNT(*) FROM order_items oi " +

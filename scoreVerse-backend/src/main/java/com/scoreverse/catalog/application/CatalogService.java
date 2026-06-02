@@ -418,11 +418,12 @@ public class CatalogService {
             throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT,
                     "Không thể xóa sản phẩm này vì đã có trong đơn hàng. Hãy lưu trữ (archive) thay vì xóa.");
         }
-        ProductEntity product = requireProduct(productId);
-        List<String> storageKeys = mediaAssetRepository.findByProductId(productId).stream()
-                .map(MediaAssetEntity::getStorageKey)
-                .toList();
-        productRepository.delete(product);
+        // Collect storage keys via native query — do NOT load MediaAssetEntity into
+        // the session, otherwise Hibernate 6 throws TransientObjectException on
+        // commit when it finds MediaAssetEntity (persistent) referencing the just-
+        // removed ProductEntity.
+        List<String> storageKeys = productSearchRepository.getStorageKeysForProduct(productId);
+        productRepository.deleteById(productId);
         storageKeys.forEach(key -> { try { objectStorage.delete(key); } catch (Exception ignored) {} });
     }
 
@@ -432,12 +433,8 @@ public class CatalogService {
             throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT,
                     "Không thể xóa variant này vì đã có trong đơn hàng. Hãy tạo variant mới thay thế.");
         }
-        ProductVariantEntity variant = requireVariant(variantId);
-        List<String> storageKeys = mediaAssetRepository
-                .findByProductIdAndVariantId(variant.getProduct().getId(), variantId).stream()
-                .map(MediaAssetEntity::getStorageKey)
-                .toList();
-        variantRepository.delete(variant);
+        List<String> storageKeys = productSearchRepository.getStorageKeysForVariant(variantId);
+        variantRepository.deleteById(variantId);
         storageKeys.forEach(key -> { try { objectStorage.delete(key); } catch (Exception ignored) {} });
     }
 

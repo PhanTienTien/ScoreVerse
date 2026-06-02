@@ -356,8 +356,14 @@ export const adminApi = {
     request<void>(`/api/v1/admin/cms/pages/${id}`, { method: "DELETE" }),
 
   // Orders
-  listAllOrders: (page = 0, size = 20) =>
-    request<PageResponse<OrderSummary>>(`/api/v1/admin/orders?page=${page}&size=${size}`),
+  listAllOrders: (page = 0, size = 20, orderType?: string, status?: string, from?: string, to?: string) => {
+    const qs = new URLSearchParams({ page: String(page), size: String(size) });
+    if (orderType) qs.set("orderType", orderType);
+    if (status) qs.set("status", status);
+    if (from) qs.set("from", from);
+    if (to) qs.set("to", to);
+    return request<PageResponse<OrderSummary>>(`/api/v1/admin/orders?${qs}`);
+  },
 
   getAdminOrder: (id: string) =>
     request<OrderDetail>(`/api/v1/admin/orders/${id}`),

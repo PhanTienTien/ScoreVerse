@@ -27,9 +27,13 @@ public class AdminOrderController {
     @GetMapping
     PageResponse<OrderSummaryResponse> listAll(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String orderType,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to
     ) {
-        return orderService.listAllOrdersForAdmin(page, size);
+        return orderService.listAllOrdersForAdmin(page, size, orderType, status, from, to);
     }
 
     @GetMapping("/{id}")

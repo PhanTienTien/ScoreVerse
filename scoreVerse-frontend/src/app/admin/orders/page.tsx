@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Search, RefreshCcw, AlertTriangle } from "lucide-react";
+import { Search, RefreshCcw, AlertTriangle, X } from "lucide-react";
 import { commerceApi, adminApi } from "@/lib/api-client";
 import { formatPrice, formatDateTime, orderStatusLabel } from "@/lib/utils";
 import { cn } from "@/lib/utils";
+import { useDebounce } from "@/lib/use-debounce";
 import type { OrderDetail, OrderSummary } from "@/lib/types";
 import { PageSpinner } from "@/components/ui/spinner";
 
@@ -17,11 +18,53 @@ const STATUS_BADGE: Record<string, string> = {
   REFUNDED: "badge-purple",
 };
 
+const ORDER_TYPE_OPTIONS = [
+  { value: "", label: "Tất cả loại" },
+  { value: "PURCHASE", label: "Mua hàng" },
+  { value: "SUBSCRIPTION", label: "Subscription" },
+];
+
+const STATUS_OPTIONS = [
+  { value: "", label: "Tất cả trạng thái" },
+  { value: "PENDING", label: "Chờ thanh toán" },
+  { value: "PAID", label: "Đã thanh toán" },
+  { value: "FAILED", label: "Thất bại" },
+  { value: "CANCELLED", label: "Đã huỷ" },
+  { value: "REFUNDED", label: "Đã hoàn tiền" },
+];
+
 export default function AdminOrdersPage() {
   const [listPage, setListPage] = useState(0);
+  const [orderTypeFilter, setOrderTypeFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+
+  const debouncedFrom = useDebounce(fromDate, 400);
+  const debouncedTo   = useDebounce(toDate, 400);
+
+  // Reset to page 0 when any filter changes
+  useEffect(() => { setListPage(0); }, [orderTypeFilter, statusFilter, debouncedFrom, debouncedTo]);
+
+  const hasFilters = !!(orderTypeFilter || statusFilter || fromDate || toDate);
+
+  const clearFilters = () => {
+    setOrderTypeFilter("");
+    setStatusFilter("");
+    setFromDate("");
+    setToDate("");
+    setListPage(0);
+  };
+
   const { data: orderList, isLoading: listLoading } = useQuery({
-    queryKey: ["admin-orders-list", listPage],
-    queryFn: () => adminApi.listAllOrders(listPage, 20),
+    queryKey: ["admin-orders-list", listPage, orderTypeFilter, statusFilter, debouncedFrom, debouncedTo],
+    queryFn: () => adminApi.listAllOrders(
+      listPage, 20,
+      orderTypeFilter || undefined,
+      statusFilter    || undefined,
+      debouncedFrom   || undefined,
+      debouncedTo     || undefined,
+    ),
   });
 
   const [orderId, setOrderId] = useState("");
@@ -57,7 +100,50 @@ export default function AdminOrdersPage() {
   return (
     <div className="p-8 max-w-5xl">
       <h1 className="text-2xl font-bold text-gray-900 mb-2">Quản lý đơn hàng</h1>
-      <p className="text-sm text-gray-500 mb-6">{orderList?.totalElements ?? "..."} đơn hàng</p>
+      <p className="text-sm text-gray-500 mb-6">
+        {orderList?.totalElements ?? "..."} đơn hàng{hasFilters ? " (đang lọc)" : ""}
+      </p>
+
+      {/* Filter bar */}
+      <div className="flex flex-wrap gap-2 mb-4">
+        <select
+          className="input text-sm w-44"
+          value={orderTypeFilter}
+          onChange={(e) => setOrderTypeFilter(e.target.value)}
+        >
+          {ORDER_TYPE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+        <select
+          className="input text-sm w-48"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
+          {STATUS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs text-gray-400 shrink-0">Từ</span>
+          <input
+            type="date"
+            className="input text-sm w-40"
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+          />
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs text-gray-400 shrink-0">Đến</span>
+          <input
+            type="date"
+            className="input text-sm w-40"
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+          />
+        </div>
+        {hasFilters && (
+          <button onClick={clearFilters} className="btn-outline text-sm gap-1.5">
+            <X className="h-3.5 w-3.5" /> Xóa bộ lọc
+          </button>
+        )}
+      </div>
 
       {/* Orders list */}
       <div className="card overflow-hidden mb-10">

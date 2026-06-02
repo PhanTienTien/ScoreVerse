@@ -15,11 +15,15 @@ import com.scoreverse.common.exception.ErrorCode;
 import com.scoreverse.common.web.PageResponse;
 import com.scoreverse.subscription.application.SubscriptionService;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -125,9 +129,30 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<OrderSummaryResponse> listAllOrdersForAdmin(int page, int size) {
-        Pageable pageable = PageRequest.of(page, Math.min(size, 100));
-        Page<OrderEntity> result = orderRepository.findAllByOrderByCreatedAtDesc(pageable);
+    public PageResponse<OrderSummaryResponse> listAllOrdersForAdmin(
+            int page, int size, String orderType, String status, String from, String to) {
+        Pageable pageable = PageRequest.of(page, Math.min(size, 100),
+                Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        Specification<OrderEntity> spec = Specification.where(null);
+        if (orderType != null && !orderType.isBlank()) {
+            OrderType type = OrderType.valueOf(orderType.trim());
+            spec = spec.and((root, q, cb) -> cb.equal(root.get("orderType"), type));
+        }
+        if (status != null && !status.isBlank()) {
+            OrderStatus st = OrderStatus.valueOf(status.trim());
+            spec = spec.and((root, q, cb) -> cb.equal(root.get("status"), st));
+        }
+        if (from != null && !from.isBlank()) {
+            Instant fromInstant = LocalDate.parse(from).atStartOfDay().toInstant(ZoneOffset.UTC);
+            spec = spec.and((root, q, cb) -> cb.greaterThanOrEqualTo(root.get("createdAt"), fromInstant));
+        }
+        if (to != null && !to.isBlank()) {
+            Instant toInstant = LocalDate.parse(to).plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
+            spec = spec.and((root, q, cb) -> cb.lessThan(root.get("createdAt"), toInstant));
+        }
+
+        Page<OrderEntity> result = orderRepository.findAll(spec, pageable);
         return new PageResponse<>(
                 result.getContent().stream().map(OrderSummaryResponse::from).toList(),
                 result.getNumber(), result.getSize(),

@@ -155,6 +155,24 @@ public class ProductSearchRepository {
         return new PageImpl<>(content, pageable, total);
     }
 
+    public boolean productHasOrderItems(java.util.UUID productId) {
+        Number count = (Number) entityManager.createNativeQuery(
+                "SELECT COUNT(*) FROM order_items oi " +
+                "INNER JOIN product_variants pv ON pv.id = oi.variant_id " +
+                "WHERE pv.product_id = :productId")
+                .setParameter("productId", productId)
+                .getSingleResult();
+        return count.longValue() > 0;
+    }
+
+    public boolean variantHasOrderItems(java.util.UUID variantId) {
+        Number count = (Number) entityManager.createNativeQuery(
+                "SELECT COUNT(*) FROM order_items WHERE variant_id = :variantId")
+                .setParameter("variantId", variantId)
+                .getSingleResult();
+        return count.longValue() > 0;
+    }
+
     public void refreshSearchVector(java.util.UUID productId) {
         entityManager.createNativeQuery("""
                         UPDATE products p

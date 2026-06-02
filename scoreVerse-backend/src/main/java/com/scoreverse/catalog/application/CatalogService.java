@@ -34,7 +34,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -415,34 +414,30 @@ public class CatalogService {
 
     @Transactional
     public void deleteProduct(UUID productId) {
+        if (productSearchRepository.productHasOrderItems(productId)) {
+            throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT,
+                    "Không thể xóa sản phẩm này vì đã có trong đơn hàng. Hãy lưu trữ (archive) thay vì xóa.");
+        }
         ProductEntity product = requireProduct(productId);
         List<String> storageKeys = mediaAssetRepository.findByProductId(productId).stream()
                 .map(MediaAssetEntity::getStorageKey)
                 .toList();
-        try {
-            productRepository.delete(product);
-            productRepository.flush();
-        } catch (DataIntegrityViolationException e) {
-            throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT,
-                    "Không thể xóa sản phẩm này vì đã có trong đơn hàng. Hãy lưu trữ (archive) thay vì xóa.");
-        }
+        productRepository.delete(product);
         storageKeys.forEach(key -> { try { objectStorage.delete(key); } catch (Exception ignored) {} });
     }
 
     @Transactional
     public void deleteVariant(UUID variantId) {
+        if (productSearchRepository.variantHasOrderItems(variantId)) {
+            throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT,
+                    "Không thể xóa variant này vì đã có trong đơn hàng. Hãy tạo variant mới thay thế.");
+        }
         ProductVariantEntity variant = requireVariant(variantId);
         List<String> storageKeys = mediaAssetRepository
                 .findByProductIdAndVariantId(variant.getProduct().getId(), variantId).stream()
                 .map(MediaAssetEntity::getStorageKey)
                 .toList();
-        try {
-            variantRepository.delete(variant);
-            variantRepository.flush();
-        } catch (DataIntegrityViolationException e) {
-            throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT,
-                    "Không thể xóa variant này vì đã có trong đơn hàng. Hãy tạo variant mới thay thế.");
-        }
+        variantRepository.delete(variant);
         storageKeys.forEach(key -> { try { objectStorage.delete(key); } catch (Exception ignored) {} });
     }
 

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Search, SlidersHorizontal, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { catalogApi, type ProductSearchParams } from "@/lib/api-client";
+import { useDebounce } from "@/lib/use-debounce";
 import { ProductCard } from "@/components/catalog/product-card";
 import { PageSpinner } from "@/components/ui/spinner";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -63,6 +64,13 @@ const LITURGICAL_POSITIONS = ["Nhập lễ", "Dâng lễ", "Hiệp lễ", "Kết
 export default function CatalogPage() {
   const [params, setParams] = useState<ProductSearchParams>({ page: 0, size: 10 });
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [inputQ, setInputQ] = useState("");
+  const debouncedQ = useDebounce(inputQ, 350);
+
+  // Sync debounced text into params
+  useEffect(() => {
+    setParams((p) => ({ ...p, q: debouncedQ || undefined, page: 0 }));
+  }, [debouncedQ]);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["products", params],
@@ -73,10 +81,12 @@ export default function CatalogPage() {
     setParams((p) => ({ ...p, ...patch, page: 0 }));
   }, []);
 
-  const clearFilters = () =>
-    setParams({ q: params.q, page: 0, size: 10 });
+  const clearFilters = () => {
+    setInputQ("");
+    setParams({ page: 0, size: 10 });
+  };
 
-  const hasFilters = !!(params.instrument || params.genre || params.difficulty || params.key || params.tag || params.liturgicalPosition);
+  const hasFilters = !!(params.instrument || params.genre || params.difficulty || params.key || params.tag || params.liturgicalPosition || inputQ);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -92,17 +102,19 @@ export default function CatalogPage() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           <input
-            className="input pl-9"
+            className="input pl-9 pr-9"
             placeholder="Tìm bản nhạc, nhạc cụ, thể loại..."
-            value={params.q ?? ""}
-            onChange={(e) => update({ q: e.target.value || undefined })}
+            value={inputQ}
+            onChange={(e) => setInputQ(e.target.value)}
           />
-          {params.q && (
-            <button onClick={() => update({ q: undefined })}
+          {inputQ && inputQ !== debouncedQ ? (
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 rounded-full border-2 border-gray-300 border-t-brand-500 animate-spin pointer-events-none" />
+          ) : inputQ ? (
+            <button onClick={() => { setInputQ(""); }}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
               <X className="h-4 w-4" />
             </button>
-          )}
+          ) : null}
         </div>
         <button
           onClick={() => setFiltersOpen((o) => !o)}

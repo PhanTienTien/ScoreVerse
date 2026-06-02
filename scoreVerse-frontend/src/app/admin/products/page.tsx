@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, EyeOff, Eye, Trash2, Search, X, ChevronLeft, ChevronRight } from "lucide-react";
@@ -8,6 +8,7 @@ import { adminApi } from "@/lib/api-client";
 import { formatPrice, formatDateTime } from "@/lib/utils";
 import { PageSpinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { useDebounce } from "@/lib/use-debounce";
 import type { ProductStatus } from "@/lib/types";
 
 const STATUS_CONFIG: Record<ProductStatus, { label: string; cls: string }> = {
@@ -22,32 +23,25 @@ export default function AdminProductsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [liturgicalFilter, setLiturgicalFilter] = useState("");
-  const [appliedSearch, setAppliedSearch] = useState("");
-  const [appliedStatus, setAppliedStatus] = useState("");
-  const [appliedLiturgical, setAppliedLiturgical] = useState("");
 
-  const applyFilters = useCallback(() => {
-    setPage(0);
-    setAppliedSearch(search);
-    setAppliedStatus(statusFilter);
-    setAppliedLiturgical(liturgicalFilter);
-  }, [search, statusFilter, liturgicalFilter]);
+  const debouncedSearch = useDebounce(search, 350);
+  const debouncedLiturgical = useDebounce(liturgicalFilter, 350);
+
+  // Reset to page 0 whenever debounced text filters change
+  useEffect(() => { setPage(0); }, [debouncedSearch, debouncedLiturgical]);
+
+  const hasFilters = !!(search || statusFilter || liturgicalFilter);
 
   const clearFilters = () => {
     setSearch("");
     setStatusFilter("");
     setLiturgicalFilter("");
-    setAppliedSearch("");
-    setAppliedStatus("");
-    setAppliedLiturgical("");
     setPage(0);
   };
 
-  const hasFilters = appliedSearch || appliedStatus || appliedLiturgical;
-
   const { data, isLoading } = useQuery({
-    queryKey: ["admin-products-list", page, appliedSearch, appliedStatus, appliedLiturgical],
-    queryFn: () => adminApi.listProducts(page, 10, appliedSearch || undefined, appliedStatus || undefined, appliedLiturgical || undefined),
+    queryKey: ["admin-products-list", page, debouncedSearch, statusFilter, debouncedLiturgical],
+    queryFn: () => adminApi.listProducts(page, 10, debouncedSearch || undefined, statusFilter || undefined, debouncedLiturgical || undefined),
   });
 
   const publishMut = useMutation({
@@ -91,30 +85,33 @@ export default function AdminProductsPage() {
             className="input pl-9 text-sm w-full"
             placeholder="Tìm theo tiêu đề..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && applyFilters()}
+            onChange={(e) => { setSearch(e.target.value); }}
           />
+          {search && search !== debouncedSearch && (
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 rounded-full border-2 border-gray-300 border-t-brand-500 animate-spin" />
+          )}
         </div>
         <select
           className="input text-sm w-44"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => { setStatusFilter(e.target.value); setPage(0); }}
         >
           <option value="">Tất cả trạng thái</option>
           <option value="DRAFT">Nháp</option>
           <option value="PUBLISHED">Đã xuất bản</option>
           <option value="ARCHIVED">Lưu trữ</option>
         </select>
-        <input
-          className="input text-sm w-52"
-          placeholder="Vị trí phụng vụ..."
-          value={liturgicalFilter}
-          onChange={(e) => setLiturgicalFilter(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && applyFilters()}
-        />
-        <button onClick={applyFilters} className="btn-primary text-sm px-4">
-          Tìm kiếm
-        </button>
+        <div className="relative w-52">
+          <input
+            className="input text-sm w-full"
+            placeholder="Vị trí phụng vụ..."
+            value={liturgicalFilter}
+            onChange={(e) => { setLiturgicalFilter(e.target.value); }}
+          />
+          {liturgicalFilter && liturgicalFilter !== debouncedLiturgical && (
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 rounded-full border-2 border-gray-300 border-t-brand-500 animate-spin" />
+          )}
+        </div>
         {hasFilters && (
           <button onClick={clearFilters} className="btn-outline text-sm gap-1.5">
             <X className="h-3.5 w-3.5" /> Xóa bộ lọc

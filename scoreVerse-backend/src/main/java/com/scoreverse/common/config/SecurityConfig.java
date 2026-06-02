@@ -60,6 +60,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/products", "/api/v1/products/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/products/*/view").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/cms/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/media/*/preview").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/subscription/plans").permitAll()

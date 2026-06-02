@@ -61,8 +61,19 @@ public class ProductSearchRepository {
             params.put("tag", tag.trim());
         }
         if (liturgicalPosition != null && !liturgicalPosition.isBlank()) {
-            where.append(" AND p.liturgical_position ILIKE :liturgicalPosition");
-            params.put("liturgicalPosition", "%" + liturgicalPosition.trim() + "%");
+            if ("Khác".equalsIgnoreCase(liturgicalPosition.trim())) {
+                where.append("""
+                         AND p.liturgical_position IS NOT NULL
+                         AND p.liturgical_position <> ''
+                         AND p.liturgical_position NOT ILIKE '%Nhập lễ%'
+                         AND p.liturgical_position NOT ILIKE '%Dâng lễ%'
+                         AND p.liturgical_position NOT ILIKE '%Hiệp lễ%'
+                         AND p.liturgical_position NOT ILIKE '%Kết lễ%'
+                        """);
+            } else {
+                where.append(" AND p.liturgical_position ILIKE :liturgicalPosition");
+                params.put("liturgicalPosition", "%" + liturgicalPosition.trim() + "%");
+            }
         }
         if (q != null && !q.isBlank()) {
             where.append(" AND p.search_vector @@ plainto_tsquery('simple', :q)");

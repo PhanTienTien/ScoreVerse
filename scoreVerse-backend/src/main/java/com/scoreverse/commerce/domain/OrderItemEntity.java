@@ -42,6 +42,31 @@ public class OrderItemEntity {
     @Column(name = "unit_price", nullable = false)
     private Long unitPrice;
 
+    // Snapshot columns — captured at checkout so library data stays permanent
+    @Column(name = "variant_sku", length = 64)
+    private String variantSku;
+
+    @Column(name = "variant_title", length = 500)
+    private String variantTitle;
+
+    @Column(name = "product_title", length = 500)
+    private String productTitle;
+
+    @Column(name = "product_slug", length = 255)
+    private String productSlug;
+
+    @Column(length = 128)
+    private String instrument;
+
+    @Column(length = 128)
+    private String genre;
+
+    @Column(length = 64)
+    private String difficulty;
+
+    @Column(name = "musical_key", length = 32)
+    private String musicalKey;
+
     public OrderItemEntity() {
     }
 
@@ -100,4 +125,28 @@ public class OrderItemEntity {
     public void setUnitPrice(Long unitPrice) {
         this.unitPrice = unitPrice;
     }
+
+    public String getVariantSku() { return variantSku; }
+    public void setVariantSku(String variantSku) { this.variantSku = variantSku; }
+
+    public String getVariantTitle() { return variantTitle; }
+    public void setVariantTitle(String variantTitle) { this.variantTitle = variantTitle; }
+
+    public String getProductTitle() { return productTitle; }
+    public void setProductTitle(String productTitle) { this.productTitle = productTitle; }
+
+    public String getProductSlug() { return productSlug; }
+    public void setProductSlug(String productSlug) { this.productSlug = productSlug; }
+
+    public String getInstrument() { return instrument; }
+    public void setInstrument(String instrument) { this.instrument = instrument; }
+
+    public String getGenre() { return genre; }
+    public void setGenre(String genre) { this.genre = genre; }
+
+    public String getDifficulty() { return difficulty; }
+    public void setDifficulty(String difficulty) { this.difficulty = difficulty; }
+
+    public String getMusicalKey() { return musicalKey; }
+    public void setMusicalKey(String musicalKey) { this.musicalKey = musicalKey; }
 }

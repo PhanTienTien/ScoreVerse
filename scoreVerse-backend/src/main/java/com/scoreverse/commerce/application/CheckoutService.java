@@ -83,13 +83,24 @@ public class CheckoutService {
 
         List<OrderItemEntity> orderItems = new ArrayList<>();
         for (CartItemEntity cartItem : cartItems) {
+            var variant = cartItem.getVariant();
+            var product = variant.getProduct();
             OrderItemEntity line = new OrderItemEntity();
             line.setId(UUID.randomUUID());
             line.setOrder(order);
-            line.setVariant(cartItem.getVariant());
+            line.setVariant(variant);
             line.setLineType(OrderLineType.VARIANT);
             line.setQuantity(cartItem.getQuantity());
-            line.setUnitPrice(cartItem.getVariant().getPriceAmount());
+            line.setUnitPrice(variant.getPriceAmount());
+            // Snapshot at purchase time — library data stays permanent
+            line.setVariantSku(variant.getSku());
+            line.setVariantTitle(variant.getTitle());
+            line.setProductTitle(product.getTitle());
+            line.setProductSlug(product.getSlug());
+            line.setInstrument(variant.getInstrument());
+            line.setGenre(variant.getGenre());
+            line.setDifficulty(variant.getDifficulty());
+            line.setMusicalKey(variant.getMusicalKey());
             orderItems.add(line);
         }
         orderItemRepository.saveAll(orderItems);

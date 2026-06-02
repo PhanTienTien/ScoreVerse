@@ -9,6 +9,8 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ProductRepository extends JpaRepository<ProductEntity, UUID> {
 
@@ -16,12 +18,14 @@ public interface ProductRepository extends JpaRepository<ProductEntity, UUID> {
 
     List<ProductEntity> findByStatusAndVisibility(ProductStatus status, ProductVisibility visibility);
 
-    Page<ProductEntity> findAllByOrderByUpdatedAtDesc(Pageable pageable);
-
-    Page<ProductEntity> findByTitleContainingIgnoreCaseOrderByUpdatedAtDesc(String title, Pageable pageable);
-
-    Page<ProductEntity> findByStatusOrderByUpdatedAtDesc(ProductStatus status, Pageable pageable);
-
-    Page<ProductEntity> findByTitleContainingIgnoreCaseAndStatusOrderByUpdatedAtDesc(
-            String title, ProductStatus status, Pageable pageable);
+    @Query("SELECT p FROM ProductEntity p WHERE " +
+           "(:title IS NULL OR LOWER(p.title) LIKE LOWER(CONCAT('%', :title, '%'))) AND " +
+           "(:status IS NULL OR p.status = :status) AND " +
+           "(:liturgicalPosition IS NULL OR LOWER(p.liturgicalPosition) LIKE LOWER(CONCAT('%', :liturgicalPosition, '%'))) " +
+           "ORDER BY p.updatedAt DESC")
+    Page<ProductEntity> findByFilters(
+            @Param("title") String title,
+            @Param("status") ProductStatus status,
+            @Param("liturgicalPosition") String liturgicalPosition,
+            Pageable pageable);
 }

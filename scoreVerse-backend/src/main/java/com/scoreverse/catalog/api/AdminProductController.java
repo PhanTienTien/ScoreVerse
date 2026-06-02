@@ -40,9 +40,10 @@ public class AdminProductController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String q,
-            @RequestParam(required = false) ProductStatus status
+            @RequestParam(required = false) ProductStatus status,
+            @RequestParam(required = false) String liturgicalPosition
     ) {
-        return catalogService.listAllProductsForAdmin(page, size, q, status);
+        return catalogService.listAllProductsForAdmin(page, size, q, status, liturgicalPosition);
     }
 
     @GetMapping("/{id}")

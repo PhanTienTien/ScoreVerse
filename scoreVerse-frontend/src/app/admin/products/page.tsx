@@ -21,28 +21,33 @@ export default function AdminProductsPage() {
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("");
+  const [liturgicalFilter, setLiturgicalFilter] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
   const [appliedStatus, setAppliedStatus] = useState("");
+  const [appliedLiturgical, setAppliedLiturgical] = useState("");
 
   const applyFilters = useCallback(() => {
     setPage(0);
     setAppliedSearch(search);
     setAppliedStatus(statusFilter);
-  }, [search, statusFilter]);
+    setAppliedLiturgical(liturgicalFilter);
+  }, [search, statusFilter, liturgicalFilter]);
 
   const clearFilters = () => {
     setSearch("");
     setStatusFilter("");
+    setLiturgicalFilter("");
     setAppliedSearch("");
     setAppliedStatus("");
+    setAppliedLiturgical("");
     setPage(0);
   };
 
-  const hasFilters = appliedSearch || appliedStatus;
+  const hasFilters = appliedSearch || appliedStatus || appliedLiturgical;
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin-products-list", page, appliedSearch, appliedStatus],
-    queryFn: () => adminApi.listProducts(page, 10, appliedSearch || undefined, appliedStatus || undefined),
+    queryKey: ["admin-products-list", page, appliedSearch, appliedStatus, appliedLiturgical],
+    queryFn: () => adminApi.listProducts(page, 10, appliedSearch || undefined, appliedStatus || undefined, appliedLiturgical || undefined),
   });
 
   const publishMut = useMutation({
@@ -100,6 +105,13 @@ export default function AdminProductsPage() {
           <option value="PUBLISHED">Đã xuất bản</option>
           <option value="ARCHIVED">Lưu trữ</option>
         </select>
+        <input
+          className="input text-sm w-52"
+          placeholder="Vị trí phụng vụ..."
+          value={liturgicalFilter}
+          onChange={(e) => setLiturgicalFilter(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && applyFilters()}
+        />
         <button onClick={applyFilters} className="btn-primary text-sm px-4">
           Tìm kiếm
         </button>

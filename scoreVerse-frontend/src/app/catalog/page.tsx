@@ -58,6 +58,7 @@ const DIFFICULTIES = [
   { value: "intermediate", label: "Trung cấp" },
   { value: "advanced", label: "Nâng cao" },
 ];
+const LITURGICAL_POSITIONS = ["Nhập lễ", "Dâng lễ", "Hiệp lễ", "Kết lễ", "Khác"];
 
 export default function CatalogPage() {
   const [params, setParams] = useState<ProductSearchParams>({ page: 0, size: 10 });
@@ -75,7 +76,7 @@ export default function CatalogPage() {
   const clearFilters = () =>
     setParams({ q: params.q, page: 0, size: 10 });
 
-  const hasFilters = !!(params.instrument || params.genre || params.difficulty || params.key || params.tag);
+  const hasFilters = !!(params.instrument || params.genre || params.difficulty || params.key || params.tag || params.liturgicalPosition);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -124,7 +125,7 @@ export default function CatalogPage() {
               </button>
             )}
           </div>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {/* Instrument */}
             <div>
               <label className="label">Nhạc cụ</label>
@@ -170,6 +171,21 @@ export default function CatalogPage() {
                 ))}
               </div>
             </div>
+            {/* Liturgical Position */}
+            <div>
+              <label className="label">Vị trí Phụng vụ</label>
+              <div className="flex flex-wrap gap-2 mt-1">
+                {LITURGICAL_POSITIONS.map((pos) => (
+                  <button key={pos}
+                    onClick={() => update({ liturgicalPosition: params.liturgicalPosition === pos ? undefined : pos })}
+                    className={cn("badge cursor-pointer text-xs py-1 px-2.5",
+                      params.liturgicalPosition === pos ? "badge-purple" : "badge-gray hover:bg-gray-200"
+                    )}>
+                    {pos}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -193,6 +209,12 @@ export default function CatalogPage() {
             <span className="flex items-center gap-1 badge badge-purple">
               {DIFFICULTIES.find(d => d.value === params.difficulty)?.label}
               <button onClick={() => update({ difficulty: undefined })}><X className="h-3 w-3" /></button>
+            </span>
+          )}
+          {params.liturgicalPosition && (
+            <span className="flex items-center gap-1 badge badge-purple">
+              {params.liturgicalPosition}
+              <button onClick={() => update({ liturgicalPosition: undefined })}><X className="h-3 w-3" /></button>
             </span>
           )}
         </div>

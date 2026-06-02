@@ -227,12 +227,13 @@ public class CatalogService {
             String difficulty,
             String key,
             String tag,
+            String liturgicalPosition,
             int page,
             int size
     ) {
         Pageable pageable = PageRequest.of(page, Math.min(size, 100));
         Page<ProductEntity> result = productSearchRepository.searchPublished(
-                q, instrument, genre, difficulty, key, tag, pageable
+                q, instrument, genre, difficulty, key, tag, liturgicalPosition, pageable
         );
         List<ProductSummaryResponse> items = result.getContent().stream()
                 .map(this::toSummary)

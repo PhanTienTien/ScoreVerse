@@ -25,6 +25,7 @@ public class ProductSearchRepository {
             String difficulty,
             String key,
             String tag,
+            String liturgicalPosition,
             Pageable pageable
     ) {
         StringBuilder where = new StringBuilder("""
@@ -58,6 +59,10 @@ public class ProductSearchRepository {
                      )
                     """);
             params.put("tag", tag.trim());
+        }
+        if (liturgicalPosition != null && !liturgicalPosition.isBlank()) {
+            where.append(" AND p.liturgical_position ILIKE '%' || :liturgicalPosition || '%'");
+            params.put("liturgicalPosition", liturgicalPosition.trim());
         }
         if (q != null && !q.isBlank()) {
             where.append(" AND p.search_vector @@ plainto_tsquery('simple', :q)");

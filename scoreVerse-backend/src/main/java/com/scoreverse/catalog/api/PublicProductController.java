@@ -29,10 +29,11 @@ public class PublicProductController {
             @RequestParam(required = false) String difficulty,
             @RequestParam(required = false) String key,
             @RequestParam(required = false) String tag,
+            @RequestParam(required = false) String liturgicalPosition,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
-        return catalogService.listPublishedProducts(q, instrument, genre, difficulty, key, tag, page, size);
+        return catalogService.listPublishedProducts(q, instrument, genre, difficulty, key, tag, liturgicalPosition, page, size);
     }
 
     @GetMapping("/{slug}")

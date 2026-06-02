@@ -163,6 +163,7 @@ export interface ProductSearchParams {
   difficulty?: string;
   key?: string;
   tag?: string;
+  liturgicalPosition?: string;
   page?: number;
   size?: number;
 }
@@ -176,6 +177,7 @@ export const catalogApi = {
     if (params.difficulty) qs.set("difficulty", params.difficulty);
     if (params.key) qs.set("key", params.key);
     if (params.tag) qs.set("tag", params.tag);
+    if (params.liturgicalPosition) qs.set("liturgicalPosition", params.liturgicalPosition);
     qs.set("page", String(params.page ?? 0));
     qs.set("size", String(params.size ?? 20));
     return request<PageResponse<ProductSummary>>(`/api/v1/products?${qs}`);

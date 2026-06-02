@@ -106,6 +106,55 @@ public class ProductSearchRepository {
         return new PageImpl<>(content, pageable, total);
     }
 
+    public Page<ProductEntity> searchAdmin(
+            String title,
+            String status,
+            String liturgicalPosition,
+            Pageable pageable
+    ) {
+        StringBuilder where = new StringBuilder("WHERE 1=1");
+        Map<String, Object> params = new HashMap<>();
+
+        if (title != null && !title.isBlank()) {
+            where.append(" AND LOWER(p.title) LIKE :title");
+            params.put("title", "%" + title.trim().toLowerCase() + "%");
+        }
+        if (status != null && !status.isBlank()) {
+            where.append(" AND p.status = :status");
+            params.put("status", status.trim());
+        }
+        if (liturgicalPosition != null && !liturgicalPosition.isBlank()) {
+            if ("Khác".equalsIgnoreCase(liturgicalPosition.trim())) {
+                where.append("""
+                         AND p.liturgical_position IS NOT NULL
+                         AND p.liturgical_position <> ''
+                         AND p.liturgical_position NOT ILIKE '%Nhập lễ%'
+                         AND p.liturgical_position NOT ILIKE '%Dâng lễ%'
+                         AND p.liturgical_position NOT ILIKE '%Hiệp lễ%'
+                         AND p.liturgical_position NOT ILIKE '%Kết lễ%'
+                        """);
+            } else {
+                where.append(" AND p.liturgical_position ILIKE :liturgicalPosition");
+                params.put("liturgicalPosition", "%" + liturgicalPosition.trim() + "%");
+            }
+        }
+
+        String countSql = "SELECT COUNT(*) FROM products p " + where;
+        Query countQuery = entityManager.createNativeQuery(countSql);
+        params.forEach(countQuery::setParameter);
+        long total = ((Number) countQuery.getSingleResult()).longValue();
+
+        String selectSql = "SELECT p.* FROM products p " + where + " ORDER BY p.updated_at DESC";
+        Query selectQuery = entityManager.createNativeQuery(selectSql, ProductEntity.class);
+        params.forEach(selectQuery::setParameter);
+        selectQuery.setFirstResult((int) pageable.getOffset());
+        selectQuery.setMaxResults(pageable.getPageSize());
+
+        @SuppressWarnings("unchecked")
+        List<ProductEntity> content = selectQuery.getResultList();
+        return new PageImpl<>(content, pageable, total);
+    }
+
     public void refreshSearchVector(java.util.UUID productId) {
         entityManager.createNativeQuery("""
                         UPDATE products p

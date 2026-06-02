@@ -282,9 +282,10 @@ public class CatalogService {
             int page, int size, String q, ProductStatus status, String liturgicalPosition) {
         Pageable pageable = PageRequest.of(page, Math.min(size, 100));
         String titleFilter = (q != null && !q.isBlank()) ? q.trim() : null;
+        String statusFilter = (status != null) ? status.name() : null;
         String liturgicalFilter = (liturgicalPosition != null && !liturgicalPosition.isBlank()) ? liturgicalPosition.trim() : null;
 
-        Page<ProductEntity> result = productRepository.findByFilters(titleFilter, status, liturgicalFilter, pageable);
+        Page<ProductEntity> result = productSearchRepository.searchAdmin(titleFilter, statusFilter, liturgicalFilter, pageable);
 
         List<ProductSummaryResponse> items = result.getContent().stream()
                 .map(this::toAdminSummary)

@@ -120,7 +120,7 @@ public class AuthService {
     }
 
     private TokenPair issueTokenPair(UserEntity user, String userAgent) {
-        String accessToken = jwtService.createAccessToken(user.getId(), user.getRole());
+        String accessToken = jwtService.createAccessToken(user.getId(), user.getEmail(), user.getRole());
         String rawRefresh = generateRawRefreshToken();
         Instant now = Instant.now();
         RefreshTokenEntity refresh = new RefreshTokenEntity();

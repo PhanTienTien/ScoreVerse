@@ -1,14 +1,10 @@
 package com.scoreverse.identity.security;
 
-import com.scoreverse.identity.domain.UserEntity;
-import com.scoreverse.identity.domain.UserStatus;
-import com.scoreverse.identity.infrastructure.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.Optional;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -20,11 +16,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
-    private final UserRepository userRepository;
 
-    public JwtAuthenticationFilter(JwtService jwtService, UserRepository userRepository) {
+    public JwtAuthenticationFilter(JwtService jwtService) {
         this.jwtService = jwtService;
-        this.userRepository = userRepository;
     }
 
     @Override
@@ -48,23 +42,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (token != null) {
             try {
                 JwtService.JwtUserClaims claims = jwtService.parseAccessToken(token);
-                Optional<UserEntity> userOpt = userRepository.findById(claims.userId());
-                if (userOpt.isPresent() && userOpt.get().getStatus() == UserStatus.ACTIVE) {
-                    UserEntity user = userOpt.get();
-                    AuthenticatedUser principal = new AuthenticatedUser(
-                            user.getId(),
-                            user.getEmail(),
-                            user.getRole()
-                    );
-                    UsernamePasswordAuthenticationToken authentication =
-                            new UsernamePasswordAuthenticationToken(
-                                    principal,
-                                    null,
-                                    principal.getAuthorities()
-                            );
-                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContextHolder.getContext().setAuthentication(authentication);
-                }
+                AuthenticatedUser principal = new AuthenticatedUser(
+                        claims.userId(),
+                        claims.email(),
+                        claims.role()
+                );
+                UsernamePasswordAuthenticationToken authentication =
+                        new UsernamePasswordAuthenticationToken(
+                                principal,
+                                null,
+                                principal.getAuthorities()
+                        );
+                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                SecurityContextHolder.getContext().setAuthentication(authentication);
             } catch (Exception ignored) {
                 SecurityContextHolder.clearContext();
             }

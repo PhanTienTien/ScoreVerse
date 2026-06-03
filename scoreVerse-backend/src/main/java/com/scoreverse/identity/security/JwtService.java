@@ -27,11 +27,12 @@ public class JwtService {
         this.signingKey = Keys.hmacShaKeyFor(keyBytes);
     }
 
-    public String createAccessToken(UUID userId, UserRole role) {
+    public String createAccessToken(UUID userId, String email, UserRole role) {
         Instant now = Instant.now();
         Instant expiry = now.plusSeconds(properties.getAccessTokenTtlSeconds());
         return Jwts.builder()
                 .subject(userId.toString())
+                .claim("email", email)
                 .claim("role", role.name())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(expiry))
@@ -47,9 +48,10 @@ public class JwtService {
                     .parseSignedClaims(token)
                     .getPayload();
             UUID userId = UUID.fromString(claims.getSubject());
+            String email = claims.get("email", String.class);
             String roleValue = claims.get("role", String.class);
             UserRole role = UserRole.valueOf(roleValue);
-            return new JwtUserClaims(userId, role);
+            return new JwtUserClaims(userId, email, role);
         } catch (JwtException | IllegalArgumentException ex) {
             throw new JwtException("Invalid access token", ex);
         }
@@ -59,6 +61,6 @@ public class JwtService {
         return properties.getAccessTokenTtlSeconds();
     }
 
-    public record JwtUserClaims(UUID userId, UserRole role) {
+    public record JwtUserClaims(UUID userId, String email, UserRole role) {
     }
 }

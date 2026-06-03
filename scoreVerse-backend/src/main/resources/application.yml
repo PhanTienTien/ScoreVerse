@@ -9,6 +9,12 @@ spring:
     url: jdbc:postgresql://localhost:5432/score_verse
     username: ${DB_USER:postgres}
     password: ${DB_PASSWORD:Tien260704}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 20000
+      idle-timeout: 300000
+      max-lifetime: 1800000
   jpa:
     open-in-view: false
     hibernate:

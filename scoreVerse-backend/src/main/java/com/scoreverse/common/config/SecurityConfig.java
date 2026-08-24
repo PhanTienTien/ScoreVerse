@@ -65,6 +65,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/media/*/preview").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/subscription/plans").permitAll()
                         .requestMatchers("/api/v1/payments/vnpay/**").permitAll()
+                        .requestMatchers("/api/v1/payments/bank-transfer/**").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/**").authenticated()
                         .anyRequest().permitAll())

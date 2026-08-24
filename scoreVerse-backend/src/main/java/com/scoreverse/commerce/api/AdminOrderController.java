@@ -45,4 +45,9 @@ public class AdminOrderController {
     OrderDetailResponse refund(@PathVariable UUID id) {
         return orderService.refundOrder(id);
     }
+
+    @PostMapping("/{id}/confirm-payment")
+    OrderDetailResponse confirmPayment(@PathVariable UUID id) {
+        return orderService.confirmPaymentManually(id);
+    }
 }

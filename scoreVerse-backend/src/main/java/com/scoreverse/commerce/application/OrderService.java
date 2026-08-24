@@ -95,6 +95,23 @@ public class OrderService {
     }
 
     @Transactional
+    public OrderDetailResponse confirmPaymentManually(UUID orderId) {
+        OrderEntity order = orderRepository.findById(orderId)
+                .orElseThrow(() -> notFound("Order not found"));
+        if (order.getStatus() == OrderStatus.PAID || order.getStatus() == OrderStatus.REFUNDED) {
+            throw new ApiException(ErrorCode.BAD_REQUEST, HttpStatus.BAD_REQUEST,
+                    "Order is already " + order.getStatus());
+        }
+        PaymentEntity payment = paymentRepository.findFirstByOrderId(orderId)
+                .orElseThrow(() -> notFound("Payment not found"));
+
+        markOrderPaid(order, payment);
+
+        List<OrderItemEntity> items = orderItemRepository.findByOrderId(orderId);
+        return OrderDetailResponse.from(order, items, payment);
+    }
+
+    @Transactional
     public void markOrderPaid(OrderEntity order, PaymentEntity payment) {
         if (order.getStatus() == OrderStatus.PAID) {
             return;

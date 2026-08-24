@@ -14,6 +14,7 @@ public class VnPayProperties {
     private String command = "pay";
     private String locale = "vn";
     private String currency = "VND";
+    private boolean devPaymentEnabled = true;
 
     public String getTmnCode() {
         return tmnCode;
@@ -89,5 +90,13 @@ public class VnPayProperties {
 
     public boolean isConfigured() {
         return tmnCode != null && !tmnCode.isBlank() && hashSecret != null && !hashSecret.isBlank();
+    }
+
+    public boolean isDevPaymentEnabled() {
+        return devPaymentEnabled;
+    }
+
+    public void setDevPaymentEnabled(boolean devPaymentEnabled) {
+        this.devPaymentEnabled = devPaymentEnabled;
     }
 }

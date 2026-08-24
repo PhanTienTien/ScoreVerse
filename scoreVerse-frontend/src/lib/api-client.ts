@@ -378,6 +378,9 @@ export const adminApi = {
   refundOrder: (id: string) =>
     request<OrderDetail>(`/api/v1/admin/orders/${id}/refund`, { method: "POST" }),
 
+  confirmPayment: (id: string) =>
+    request<OrderDetail>(`/api/v1/admin/orders/${id}/confirm-payment`, { method: "POST" }),
+
   // Users
   listUsers: (page = 0, size = 20, params?: {
     q?: string; role?: string; planCode?: string; from?: string; to?: string;

@@ -89,6 +89,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         if (PATH_MATCHER.match("/api/v1/payments/vnpay/ipn", uri)) {
             return new BucketEntry(ipnBuckets, false);
         }
+        if ("POST".equals(method) && PATH_MATCHER.match("/api/v1/payments/bank-transfer/webhook", uri)) {
+            return new BucketEntry(ipnBuckets, false);
+        }
         return null;
     }
 

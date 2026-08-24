@@ -1,0 +1,75 @@
+services:
+  - type: web
+    name: scoreverse-backend
+    runtime: docker
+    rootDir: scoreVerse-backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      # --- Database (Aiven Postgres) — fill in from the Aiven console ---
+      # Aiven gives you one connection string like:
+      #   postgres://user:pass@host:port/dbname?sslmode=require
+      # Split it into the three vars below (JDBC needs its own url form).
+      - key: SPRING_DATASOURCE_URL
+        sync: false # jdbc:postgresql://<aiven-host>:<port>/<dbname>?sslmode=require
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_POOL_MAX
+        value: "5" # Aiven free/hobbyist plans cap total connections low; keep this small
+      - key: DB_POOL_MIN_IDLE
+        value: "1"
+
+      # --- Auth ---
+      - key: JWT_SECRET
+        generateValue: true # Render generates a random 32+ char secret
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+
+      # --- CORS: your Vercel production URL, no trailing slash ---
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false # e.g. https://scoreverse.vercel.app
+
+      # --- Media (kept on local ephemeral disk for now — see DEPLOY.md) ---
+      - key: MEDIA_STORAGE_ROOT
+        value: ./data/media
+      - key: MEDIA_PUBLIC_BASE_URL
+        sync: false # e.g. https://scoreverse-backend.onrender.com
+
+      # --- Payments: dev-mode mock payment gate ---
+      # Leave false by default. Flip to "true" temporarily while you test the
+      # checkout flow, then set back to "false" so nobody else can mark
+      # orders as paid without going through real VNPay.
+      - key: DEV_PAYMENT_ENABLED
+        value: "false"
+      - key: VNPAY_TMN_CODE
+        sync: false
+      - key: VNPAY_HASH_SECRET
+        sync: false
+      - key: VNPAY_RETURN_URL
+        sync: false # e.g. https://scoreverse-backend.onrender.com/api/v1/payments/vnpay/return
+      - key: VNPAY_FRONTEND_RETURN_BASE
+        sync: false # e.g. https://scoreverse.vercel.app/checkout/result
+
+      # --- Bank transfer (VietQR) fallback, used only while VNPAY_TMN_CODE
+      # above is blank. Confirmation is manual via the admin orders page. ---
+      - key: BANK_TRANSFER_BANK_BIN
+        value: "970422" # MBBank
+      - key: BANK_TRANSFER_ACCOUNT_NO
+        sync: false
+      - key: BANK_TRANSFER_ACCOUNT_NAME
+        sync: false # in hoa, không dấu
+
+      # --- Casso (casso.vn) — tự động xác nhận thanh toán VietQR ở trên.
+      # Để trống nếu chưa có tài khoản Casso: vẫn dùng được, chỉ là phải
+      # xác nhận thủ công qua nút admin thay vì tự động. ---
+      - key: CASSO_SECURE_TOKEN
+        sync: false
+
+      # --- Rate limiting (defaults are fine, override if needed) ---
+      - key: RATE_LIMIT_ENABLED
+        value: "true"

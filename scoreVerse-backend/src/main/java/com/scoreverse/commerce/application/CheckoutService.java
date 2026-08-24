@@ -15,7 +15,7 @@ import com.scoreverse.commerce.domain.PaymentStatus;
 import com.scoreverse.commerce.infrastructure.OrderItemRepository;
 import com.scoreverse.commerce.infrastructure.OrderRepository;
 import com.scoreverse.commerce.infrastructure.PaymentRepository;
-import com.scoreverse.commerce.infrastructure.vnpay.VnPayClient;
+import com.scoreverse.commerce.infrastructure.vnpay.PaymentUrlResolver;
 import com.scoreverse.common.exception.ApiException;
 import com.scoreverse.common.exception.ErrorCode;
 import com.scoreverse.identity.domain.UserEntity;
@@ -36,7 +36,7 @@ public class CheckoutService {
     private final OrderItemRepository orderItemRepository;
     private final PaymentRepository paymentRepository;
     private final OrderNumberGenerator orderNumberGenerator;
-    private final VnPayClient vnPayClient;
+    private final PaymentUrlResolver paymentUrlResolver;
 
     public CheckoutService(
             CommerceAuth commerceAuth,
@@ -45,7 +45,7 @@ public class CheckoutService {
             OrderItemRepository orderItemRepository,
             PaymentRepository paymentRepository,
             OrderNumberGenerator orderNumberGenerator,
-            VnPayClient vnPayClient
+            PaymentUrlResolver paymentUrlResolver
     ) {
         this.commerceAuth = commerceAuth;
         this.cartService = cartService;
@@ -53,7 +53,7 @@ public class CheckoutService {
         this.orderItemRepository = orderItemRepository;
         this.paymentRepository = paymentRepository;
         this.orderNumberGenerator = orderNumberGenerator;
-        this.vnPayClient = vnPayClient;
+        this.paymentUrlResolver = paymentUrlResolver;
     }
 
     @Transactional
@@ -117,7 +117,8 @@ public class CheckoutService {
 
         String paymentUrl;
         try {
-            paymentUrl = vnPayClient.buildPaymentUrl(
+            paymentUrl = paymentUrlResolver.resolve(
+                    order.getId(),
                     orderNumber,
                     total,
                     "ScoreVerse order " + orderNumber,

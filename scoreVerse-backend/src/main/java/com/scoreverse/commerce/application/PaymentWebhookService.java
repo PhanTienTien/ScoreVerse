@@ -90,6 +90,9 @@ public class PaymentWebhookService {
         if (vnPayProperties.isConfigured()) {
             throw new IllegalStateException("Dev simulate is only available when VNPay is not configured");
         }
+        if (!vnPayProperties.isDevPaymentEnabled()) {
+            throw new IllegalStateException("Dev simulate is disabled (set DEV_PAYMENT_ENABLED=true to re-enable)");
+        }
         PaymentEntity payment = paymentRepository.findByGatewayTxnRef(txnRef)
                 .orElseThrow(() -> new IllegalArgumentException("Payment not found: " + txnRef));
         orderService.markOrderPaid(payment.getOrder(), payment);

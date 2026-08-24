@@ -10,8 +10,8 @@ spring:
     username: ${DB_USER:postgres}
     password: ${DB_PASSWORD:Tien260704}
     hikari:
-      maximum-pool-size: 10
-      minimum-idle: 2
+      maximum-pool-size: ${DB_POOL_MAX:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:2}
       connection-timeout: 20000
       idle-timeout: 300000
       max-lifetime: 1800000
@@ -28,7 +28,7 @@ spring:
     locations: classpath:db/migration
 
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${PORT:${SERVER_PORT:8080}}
 
 management:
   endpoints:
@@ -55,6 +55,13 @@ scoreverse:
     pay-url: ${VNPAY_PAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
     return-url: ${VNPAY_RETURN_URL:http://localhost:8080/api/v1/payments/vnpay/return}
     frontend-return-base: ${VNPAY_FRONTEND_RETURN_BASE:http://localhost:3000/checkout/result}
+    dev-payment-enabled: ${DEV_PAYMENT_ENABLED:true}
+  bank-transfer:
+    bank-bin: ${BANK_TRANSFER_BANK_BIN:}
+    account-no: ${BANK_TRANSFER_ACCOUNT_NO:}
+    account-name: ${BANK_TRANSFER_ACCOUNT_NAME:}
+  casso:
+    secure-token: ${CASSO_SECURE_TOKEN:}
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:true}
     auth-capacity: ${RATE_LIMIT_AUTH:10}

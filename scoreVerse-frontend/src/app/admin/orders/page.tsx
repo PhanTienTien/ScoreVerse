@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Search, RefreshCcw, AlertTriangle, X } from "lucide-react";
+import { Search, RefreshCcw, AlertTriangle, CheckCircle, X } from "lucide-react";
 import { commerceApi, adminApi } from "@/lib/api-client";
 import { formatPrice, formatDateTime, orderStatusLabel } from "@/lib/utils";
 import { cn } from "@/lib/utils";
@@ -72,6 +72,7 @@ export default function AdminOrdersPage() {
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [refundError, setRefundError] = useState<string | null>(null);
   const [refunded, setRefunded] = useState(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
 
   const lookupMut = useMutation({
     mutationFn: () => commerceApi.getOrder(orderId.trim()),
@@ -80,6 +81,7 @@ export default function AdminOrdersPage() {
       setLookupError(null);
       setRefundError(null);
       setRefunded(false);
+      setConfirmError(null);
     },
     onError: (err: any) => {
       setOrder(null);
@@ -95,6 +97,15 @@ export default function AdminOrdersPage() {
       setRefundError(null);
     },
     onError: (err: any) => setRefundError(err.message ?? "Lỗi khi hoàn tiền"),
+  });
+
+  const confirmMut = useMutation({
+    mutationFn: () => adminApi.confirmPayment(order!.id),
+    onSuccess: (data) => {
+      setOrder(data);
+      setConfirmError(null);
+    },
+    onError: (err: any) => setConfirmError(err.message ?? "Lỗi khi xác nhận thanh toán"),
   });
 
   return (
@@ -276,6 +287,39 @@ export default function AdminOrdersPage() {
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* Manual payment confirmation — for orders paid via bank transfer
+              (or any other out-of-band method) that never received an
+              automated webhook. Cross-check the amount/orderNumber against
+              your bank app before confirming. */}
+          {(order.status === "PENDING" || order.status === "FAILED") && (
+            <div className="border-t border-gray-100 pt-4">
+              <div className="flex items-start gap-3 bg-blue-50 border border-blue-200 rounded-xl p-4 mb-4">
+                <CheckCircle className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />
+                <div className="text-sm">
+                  <p className="font-medium text-blue-800">Xác nhận thanh toán thủ công</p>
+                  <p className="text-blue-700 mt-0.5">
+                    Chỉ bấm sau khi đã đối chiếu đúng số tiền và mã đơn hàng
+                    ({order.orderNumber}) trên sao kê/ứng dụng ngân hàng của bạn.
+                    Thao tác này sẽ cấp quyền truy cập cho khách ngay lập tức.
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => confirmMut.mutate()}
+                disabled={confirmMut.isPending}
+                className="btn-primary gap-2"
+              >
+                <CheckCircle
+                  className={`h-4 w-4 ${confirmMut.isPending ? "animate-spin" : ""}`}
+                />
+                {confirmMut.isPending ? "Đang xử lý..." : "Xác nhận đã thanh toán"}
+              </button>
+              {confirmError && (
+                <p className="text-sm text-red-600 mt-2">{confirmError}</p>
+              )}
             </div>
           )}
 

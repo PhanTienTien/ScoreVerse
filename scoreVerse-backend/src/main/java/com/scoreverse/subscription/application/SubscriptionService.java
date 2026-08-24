@@ -8,7 +8,7 @@ import com.scoreverse.commerce.domain.PaymentEntity;
 import com.scoreverse.commerce.domain.PaymentStatus;
 import com.scoreverse.commerce.infrastructure.OrderRepository;
 import com.scoreverse.commerce.infrastructure.PaymentRepository;
-import com.scoreverse.commerce.infrastructure.vnpay.VnPayClient;
+import com.scoreverse.commerce.infrastructure.vnpay.PaymentUrlResolver;
 import com.scoreverse.common.exception.ApiException;
 import com.scoreverse.common.exception.ErrorCode;
 import com.scoreverse.identity.domain.UserEntity;
@@ -50,7 +50,7 @@ public class SubscriptionService {
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
     private final OrderNumberGenerator orderNumberGenerator;
-    private final VnPayClient vnPayClient;
+    private final PaymentUrlResolver paymentUrlResolver;
 
     public SubscriptionService(
             SubscriptionRepository subscriptionRepository,
@@ -60,7 +60,7 @@ public class SubscriptionService {
             OrderRepository orderRepository,
             PaymentRepository paymentRepository,
             OrderNumberGenerator orderNumberGenerator,
-            VnPayClient vnPayClient
+            PaymentUrlResolver paymentUrlResolver
     ) {
         this.subscriptionRepository = subscriptionRepository;
         this.subscriptionPlanRepository = subscriptionPlanRepository;
@@ -69,7 +69,7 @@ public class SubscriptionService {
         this.orderRepository = orderRepository;
         this.paymentRepository = paymentRepository;
         this.orderNumberGenerator = orderNumberGenerator;
-        this.vnPayClient = vnPayClient;
+        this.paymentUrlResolver = paymentUrlResolver;
     }
 
     @Transactional(readOnly = true)
@@ -142,7 +142,8 @@ public class SubscriptionService {
 
         String paymentUrl;
         try {
-            paymentUrl = vnPayClient.buildPaymentUrl(
+            paymentUrl = paymentUrlResolver.resolve(
+                    order.getId(),
                     orderNumber,
                     plan.getPriceAmount(),
                     "ScoreVerse Pro " + plan.getName(),
